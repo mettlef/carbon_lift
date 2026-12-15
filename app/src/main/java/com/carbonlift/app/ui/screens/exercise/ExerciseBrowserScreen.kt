@@ -427,11 +427,16 @@ fun ExerciseBrowserScreen(
                         selectedEquipmentName = tempEq?.name
                         showEquipmentSheet = false
                     },
-                    modifier = Modifier.weight(1f).height(46.dp),
+                    modifier = Modifier.weight(1.25f).heightIn(min = 46.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue)
                 ) {
-                    Text(pluralStringResource(R.plurals.show_result_count, previewCount, previewCount), color = Color.White)
+                    Text(
+                        pluralStringResource(R.plurals.show_result_count, previewCount, previewCount),
+                        color = Color.White,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
@@ -499,11 +504,16 @@ fun ExerciseBrowserScreen(
                         selectedMuscleName = tempMuscle?.name
                         showMuscleSheet = false
                     },
-                    modifier = Modifier.weight(1f).height(46.dp),
+                    modifier = Modifier.weight(1.25f).heightIn(min = 46.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue)
                 ) {
-                    Text(pluralStringResource(R.plurals.show_result_count, previewCount, previewCount), color = Color.White)
+                    Text(
+                        pluralStringResource(R.plurals.show_result_count, previewCount, previewCount),
+                        color = Color.White,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
