@@ -4,14 +4,16 @@
 
 **Pure strength tracking. Zero clutter. 100% offline & ad-free.**
 
-[![Downloads](https://img.shields.io/github/downloads/Evilcmd/CarbonLift/total?style=for-the-badge&color=1A82FF&label=Downloads)](https://github.com/Evilcmd/CarbonLift/releases)
-[![Latest Release](https://img.shields.io/github/v/release/Evilcmd/CarbonLift?style=for-the-badge&color=1E2634&label=Release)](https://github.com/Evilcmd/CarbonLift/releases/latest)
-[![Android](https://img.shields.io/badge/Android-8.0%2B-34C759?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Evilcmd/CarbonLift/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/mettlef/carbon_lift/total?style=for-the-badge&color=1A82FF&label=Downloads)](https://github.com/mettlef/carbon_lift/releases)
+[![Latest Release](https://img.shields.io/github/v/release/mettlef/carbon_lift?style=for-the-badge&color=1E2634&label=Release)](https://github.com/mettlef/carbon_lift/releases/latest)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-34C759?style=for-the-badge&logo=android&logoColor=white)](https://github.com/mettlef/carbon_lift/releases/latest)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](#tech-stack)
 
 An open-source Android workout & strength tracker inspired by clean gym-logging workflows — built with zero accounts, zero subscriptions, zero ads, and full local data ownership.
 
-[Download Latest APK](https://github.com/Evilcmd/CarbonLift/releases/latest) · [Report an Issue](https://github.com/Evilcmd/CarbonLift/issues)
+This project is a fork of [Evilcmd/CarbonLift](https://github.com/Evilcmd/CarbonLift/).
+
+[Download Latest APK](https://github.com/mettlef/carbon_lift/releases/latest) · [Report an Issue](https://github.com/mettlef/carbon_lift/issues)
 
 </div>
 
@@ -19,11 +21,13 @@ An open-source Android workout & strength tracker inspired by clean gym-logging 
 
 ## Download & Install
 
-1. Go to the **[Latest Release](https://github.com/Evilcmd/CarbonLift/releases/latest)** page.
+> Starting with [v1.4.3](https://github.com/mettlef/carbon_lift/releases/tag/v1.4.3), this fork uses its own signing key. If you're switching from the original app or a debug build, [back up your data](#back-up-and-restore) before uninstalling it. You can restore the backup after installing this fork.
+
+1. Go to the **[Latest Release](https://github.com/mettlef/carbon_lift/releases/latest)** page.
 2. Download the `.apk` file under **Assets**.
 3. Open it on your Android device (Android 8.0+) and allow installation from your browser/file manager if prompted.
 
-> **Tip:** Want automatic update notifications? Add `https://github.com/Evilcmd/CarbonLift` to **[Obtainium](https://obtainium.imranr.dev/)**.
+> For automatic update notifications, add `https://github.com/mettlef/carbon_lift` to **[Obtainium](https://obtainium.imranr.dev/)**.
 
 ---
 
@@ -69,8 +73,8 @@ Older JSON backups still import. They leave settings unchanged and can only reus
 Requires Android Studio / JDK 17+ and Android SDK (compileSdk 36, minSdk 26).
 
 ```bash
-git clone https://github.com/Evilcmd/CarbonLift.git
-cd CarbonLift
+git clone https://github.com/mettlef/carbon_lift.git
+cd carbon_lift
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
