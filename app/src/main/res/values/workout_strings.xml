@@ -282,7 +282,7 @@
     <string name="last_7_days_body_graph">Last 7 days body graph</string>
     <string name="advanced_statistics">Advanced statistics</string>
     <string name="set_count_per_muscle_group">Set count per muscle group</string>
-    <string name="set_count_description">Number of sets logged for each muscle group.</string>
+    <string name="set_count_description">Weighted sets for each muscle group.</string>
     <string name="muscle_distribution_chart">Muscle distribution (Chart)</string>
     <string name="muscle_comparison_hint">Compare your current and previous muscle distributions.</string>
     <string name="muscle_distribution_body">Muscle distribution (Body)</string>
@@ -290,11 +290,12 @@
     <string name="last_7_days">Last 7 days</string>
     <string name="last_30_days">Last 30 days</string>
     <string name="set_count_per_muscle">Set count per muscle</string>
-    <string name="total_sets_logged">Total Sets Logged</string>
+    <string name="total_weighted_sets">Total weighted sets</string>
     <string name="body_distribution">Body distribution</string>
     <string name="muscle">Muscle</string>
     <string name="total">Total</string>
-    <string name="completed_sets">Completed sets</string>
+    <string name="weighted_sets">Weighted sets</string>
+    <string name="muscle_set_weights">Warm-ups count as half a set. Secondary muscles get a quarter of each set’s value.</string>
     <string name="muscle_distribution">Muscle distribution</string>
     <string name="compare_sets">"Current: %1$s sets  ·  Prev: %2$s sets  (%3$s%4$s)"</string>
     <string name="current">Current</string>

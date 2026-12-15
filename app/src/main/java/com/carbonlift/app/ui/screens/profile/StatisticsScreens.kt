@@ -58,6 +58,10 @@ import com.carbonlift.app.data.model.RadarCategory
 import com.carbonlift.app.data.model.UnitFormatter
 import com.carbonlift.app.data.model.UserPreferences
 import com.carbonlift.app.data.model.WorkoutWithExercises
+import com.carbonlift.app.ui.computeRadarMap
+import com.carbonlift.app.ui.formatMuscleSets
+import com.carbonlift.app.ui.muscleIntensities
+import com.carbonlift.app.ui.savedMuscleCounts
 import com.carbonlift.app.ui.components.MuscleBodyPair
 import com.carbonlift.app.ui.components.MuscleRadarChart
 import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
@@ -70,10 +74,6 @@ import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
-
-private fun formatRadarValue(value: Float): String =
-    if (abs(value - value.roundToInt()) < 0.05f) value.roundToInt().toString()
-    else UnitFormatter.formatNumber(value.toDouble())
 
 /**
  * Statistics Hub (Page 21):
@@ -104,7 +104,7 @@ fun StatisticsScreen(
             val d = Instant.ofEpochMilli(it.startedAtMillis).atZone(zone).toLocalDate()
             !d.isBefore(cutoff) && !d.isAfter(today)
         }
-        computeMuscleIntensities(filtered)
+        savedMuscleCounts(filtered).muscleIntensities()
     }
 
     Column(
@@ -263,9 +263,9 @@ fun SetCountPerMuscleScreen(
     val filtered = remember(workouts, cutoffMillis) {
         workouts.filter { it.startedAtMillis >= cutoffMillis }
     }
-    val counts = remember(filtered) { computeSetCountPerMuscle(filtered) }
+    val counts = remember(filtered) { savedMuscleCounts(filtered) }
     val totalSets = counts.values.sum()
-    val maxSets = (counts.values.maxOrNull() ?: 1).coerceAtLeast(1)
+    val maxSets = (counts.values.maxOrNull() ?: 1f).coerceAtLeast(1f)
     var selectedMuscle by remember(selectedRange) { mutableStateOf<MuscleGroup?>(null) }
 
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
@@ -320,14 +320,16 @@ fun SetCountPerMuscleScreen(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(stringResource(R.string.total_sets_logged), color = colors.textSecondary, fontSize = 14.sp)
-                    Text(totalSets.toString(), color = colors.primaryBlue, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.total_weighted_sets), color = colors.textSecondary, fontSize = 14.sp)
+                    Text(formatMuscleSets(totalSets), color = colors.primaryBlue, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
                 HorizontalDivider(color = colors.divider)
             }
 
             items(MuscleGroup.entries.toList()) { muscle ->
-                val count = counts[muscle] ?: 0
+                val count = counts[muscle] ?: 0f
+                val quantity = if (count == 1f) 1 else 2
+                val formattedCount = formatMuscleSets(count)
                 val isSelected = selectedMuscle == muscle
                 val sharePct = if (totalSets > 0) ((count * 100f) / totalSets).roundToInt() else 0
                 Column(
@@ -350,9 +352,9 @@ fun SetCountPerMuscleScreen(
                         )
                         Text(
                             text = if (isSelected && totalSets > 0) {
-                                pluralStringResource(R.plurals.set_percent, count, count, sharePct)
+                                pluralStringResource(R.plurals.set_percent, quantity, formattedCount, sharePct)
                             } else {
-                                pluralStringResource(R.plurals.set_count, count, count)
+                                pluralStringResource(R.plurals.set_count, quantity, formattedCount)
                             },
                             color = if (count > 0 || isSelected) colors.primaryBlue else colors.textTertiary,
                             fontSize = 14.sp,
@@ -370,7 +372,7 @@ fun SetCountPerMuscleScreen(
                         if (count > 0) {
                             Box(
                                 modifier = Modifier
-                                    .fillMaxWidth((count / maxSets.toFloat()).coerceIn(0.03f, 1f))
+                                    .fillMaxWidth((count / maxSets).coerceIn(0.03f, 1f))
                                     .height(8.dp)
                                     .clip(RoundedCornerShape(4.dp))
                                     .background(
@@ -416,8 +418,8 @@ fun BodyDistributionScreen(
     val workoutDates = remember(weekWorkouts) {
         weekWorkouts.map { Instant.ofEpochMilli(it.startedAtMillis).atZone(zone).toLocalDate() }.toSet()
     }
-    val muscleCounts = remember(weekWorkouts) { computeSetCountPerMuscle(weekWorkouts) }
-    val bodyMap = remember(weekWorkouts) { computeMuscleIntensities(weekWorkouts) }
+    val muscleCounts = remember(weekWorkouts) { savedMuscleCounts(weekWorkouts) }
+    val bodyMap = remember(muscleCounts) { muscleCounts.muscleIntensities() }
     val totalSets = muscleCounts.values.sum()
 
     val headerLabel = remember(weekStart, weekEnd) {
@@ -512,26 +514,26 @@ fun BodyDistributionScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(stringResource(R.string.muscle), color = colors.textSecondary, fontSize = 13.sp)
-                    Text(stringResource(R.string.sets), color = colors.textSecondary, fontSize = 13.sp)
+                    Text(stringResource(R.string.weighted_sets), color = colors.textSecondary, fontSize = 13.sp)
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(stringResource(R.string.total), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(totalSets.toString(), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(formatMuscleSets(totalSets), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
                 HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
             }
 
             items(MuscleGroup.entries.sortedBy { context.getString(it.displayNameRes) }) { m ->
-                val count = muscleCounts[m] ?: 0
+                val count = muscleCounts[m] ?: 0f
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(stringResource(m.displayNameRes), color = colors.textPrimary, fontSize = 15.sp)
-                    Text(count.toString(), color = if (count > 0) colors.primaryBlue else colors.textPrimary, fontSize = 15.sp)
+                    Text(formatMuscleSets(count), color = if (count > 0) colors.primaryBlue else colors.textPrimary, fontSize = 15.sp)
                 }
                 HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
             }
@@ -651,7 +653,7 @@ fun MuscleRadarScreen(
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = stringResource(R.string.compare_sets, formatRadarValue(curVal), formatRadarValue(prevVal), sign, formatRadarValue(diff)),
+                            text = stringResource(R.string.compare_sets, formatMuscleSets(curVal), formatMuscleSets(prevVal), sign, formatMuscleSets(diff)),
                             color = colors.textPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
@@ -752,55 +754,4 @@ private fun RadarSummaryCard(
             Text(deltaFormatted, color = deltaColor, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         }
     }
-}
-
-private fun computeSetCountPerMuscle(workouts: List<WorkoutWithExercises>): Map<MuscleGroup, Int> {
-    val map = mutableMapOf<MuscleGroup, Int>()
-    for (w in workouts) {
-        for (ex in w.exercises) {
-            val done = ex.sets.count { it.isCompleted }
-            if (done > 0) {
-                map[ex.exercise.primaryMuscle] = (map[ex.exercise.primaryMuscle] ?: 0) + done
-            }
-        }
-    }
-    return map
-}
-
-private fun computeMuscleIntensities(workouts: List<WorkoutWithExercises>): Map<MuscleGroup, Float> {
-    val weights = mutableMapOf<MuscleGroup, Float>()
-    for (w in workouts) {
-        for (ex in w.exercises) {
-            val done = ex.sets.count { it.isCompleted }.toFloat()
-            if (done > 0f) {
-                weights[ex.exercise.primaryMuscle] = (weights[ex.exercise.primaryMuscle] ?: 0f) + done
-                for (sec in ex.exercise.secondaryMuscles) {
-                    weights[sec] = (weights[sec] ?: 0f) + done * 0.4f
-                }
-            }
-        }
-    }
-    val max = weights.values.maxOrNull() ?: return emptyMap()
-    if (max <= 0f) return emptyMap()
-    return weights.mapValues { (_, v) -> (v / max).coerceIn(0f, 1f) }
-}
-
-private fun computeRadarMap(workouts: List<WorkoutWithExercises>): Map<RadarCategory, Float> {
-    val map = mutableMapOf<RadarCategory, Float>()
-    for (w in workouts) {
-        for (ex in w.exercises) {
-            val done = ex.sets.count { it.isCompleted }.toFloat()
-            if (done > 0f) {
-                ex.exercise.primaryMuscle.radarCategory?.let { cat ->
-                    map[cat] = (map[cat] ?: 0f) + done
-                }
-                ex.exercise.secondaryMuscles.forEach { sec ->
-                    sec.radarCategory?.let { cat ->
-                        map[cat] = (map[cat] ?: 0f) + done * 0.5f
-                    }
-                }
-            }
-        }
-    }
-    return map
 }

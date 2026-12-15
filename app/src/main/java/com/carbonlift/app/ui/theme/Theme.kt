@@ -29,8 +29,6 @@ data class CarbonLiftColors(
     val chipBackground: Color,
     val stripeAlternate: Color,
     val navBarBackground: Color,
-    val bodyOutline: Color,
-    val bodyBase: Color
 )
 
 val DarkCarbonLiftColors = CarbonLiftColors(
@@ -50,8 +48,6 @@ val DarkCarbonLiftColors = CarbonLiftColors(
     chipBackground = Color(0xFF1D2027),
     stripeAlternate = Color(0xFF101216),
     navBarBackground = Color(0xFF0D0E11),
-    bodyOutline = Color(0xFF474C59),
-    bodyBase = Color(0xFF2E323C)
 )
 
 val LightCarbonLiftColors = CarbonLiftColors(
@@ -71,8 +67,6 @@ val LightCarbonLiftColors = CarbonLiftColors(
     chipBackground = Color(0xFFEBEEF3),
     stripeAlternate = Color(0xFFF8F9FB),
     navBarBackground = Color(0xFFFFFFFF),
-    bodyOutline = Color(0xFFB5BAC4),
-    bodyBase = Color(0xFFD9DCE3)
 )
 
 val LocalCarbonLiftColors = staticCompositionLocalOf { DarkCarbonLiftColors }

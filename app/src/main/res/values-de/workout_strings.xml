@@ -285,7 +285,7 @@
     <string name="last_7_days_body_graph">Trainierte Muskeln der letzten 7 Tage</string>
     <string name="advanced_statistics">Erweiterte Statistiken</string>
     <string name="set_count_per_muscle_group">Sätze pro Muskelgruppe</string>
-    <string name="set_count_description">Anzahl der erfassten Sätze je Muskelgruppe.</string>
+    <string name="set_count_description">Gewichtete Sätze pro Muskelgruppe.</string>
     <string name="muscle_distribution_chart">Muskelverteilung (Diagramm)</string>
     <string name="muscle_comparison_hint">Vergleiche deine aktuelle Muskelverteilung mit der des vorherigen Zeitraums.</string>
     <string name="muscle_distribution_body">Muskelverteilung (Körper)</string>
@@ -293,11 +293,12 @@
     <string name="last_7_days">Letzte 7 Tage</string>
     <string name="last_30_days">Letzte 30 Tage</string>
     <string name="set_count_per_muscle">Sätze pro Muskel</string>
-    <string name="total_sets_logged">Erfasste Sätze insgesamt</string>
+    <string name="total_weighted_sets">Gewichtete Sätze insgesamt</string>
     <string name="body_distribution">Muskelverteilung</string>
     <string name="muscle">Muskel</string>
     <string name="total">Gesamt</string>
-    <string name="completed_sets">Abgeschlossene Sätze</string>
+    <string name="weighted_sets">Gewichtete Sätze</string>
+    <string name="muscle_set_weights">Aufwärmsätze zählen halb. Nebenmuskeln erhalten ein Viertel des jeweiligen Satzwerts.</string>
     <string name="muscle_distribution">Muskelverteilung</string>
     <string name="compare_sets">"Aktuell: %1$s Sätze  ·  Vorher: %2$s Sätze  (%3$s%4$s)"</string>
     <string name="current">Aktuell</string>

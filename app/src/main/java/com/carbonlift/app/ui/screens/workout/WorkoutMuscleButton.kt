@@ -14,7 +14,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,59 +32,66 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.carbonlift.app.R
 import com.carbonlift.app.data.model.ActiveExerciseUiState
 import com.carbonlift.app.data.model.MuscleGroup
-import com.carbonlift.app.data.model.UnitFormatter
+import com.carbonlift.app.ui.formatMuscleSets
+import com.carbonlift.app.ui.muscleIntensities
+import com.carbonlift.app.ui.muscleSetPeak
+import com.carbonlift.app.ui.workoutMuscleCounts
 import com.carbonlift.app.ui.components.CarbonLiftModalSheet
 import com.carbonlift.app.ui.components.MuscleBodyPair
+import com.carbonlift.app.ui.components.muscleTint
 import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
-
-/** Include planned muscles at zero. Secondary muscles get half credit, as in the radar chart. */
-internal fun workoutMuscleCounts(exercises: List<ActiveExerciseUiState>): Map<MuscleGroup, Float> =
-    buildMap {
-        for (item in exercises) {
-            val completed = item.sets.count { it.isCompleted }.toFloat()
-            val primary = item.exercise.primaryMuscle
-            put(primary, getOrDefault(primary, 0f) + completed)
-            for (secondary in item.exercise.secondaryMuscles.distinct()) {
-                if (secondary != primary) put(secondary, getOrDefault(secondary, 0f) + completed * 0.5f)
-            }
-        }
-    }
 
 @Composable
 internal fun WorkoutMuscleButton(exercises: List<ActiveExerciseUiState>) {
-    val title = stringResource(R.string.muscle_distribution)
     val counts = remember(exercises) { workoutMuscleCounts(exercises) }
-    val intensities = remember(counts) {
-        val max = (counts.values.maxOrNull() ?: 0f).coerceAtLeast(1f)
-        counts.mapValues { it.value / max }
-    }
+    WorkoutMuscleButton(counts)
+}
+
+@Composable
+internal fun WorkoutMuscleButton(counts: Map<MuscleGroup, Float>, label: String? = null) {
+    val title = stringResource(R.string.muscle_distribution)
+    val colors = LocalCarbonLiftColors.current
+    val intensities = remember(counts) { counts.muscleIntensities() }
     var expanded by rememberSaveable { mutableStateOf(false) }
-    Box(
+    Row(
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
             .clickable(role = Role.Button) { expanded = true }
-            .semantics { contentDescription = title }
-            .heightIn(min = 48.dp),
-        contentAlignment = Alignment.Center
+            .semantics { if (label == null) contentDescription = title }
+            .heightIn(min = 48.dp).widthIn(min = 48.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        if (label != null) {
+            Text(
+                text = label,
+                color = colors.textPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f)
+            )
+        }
         MuscleBodyPair(intensities, height = 44.dp)
+        if (label != null) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.textSecondary)
+        }
     }
 
     if (expanded) {
-        val colors = LocalCarbonLiftColors.current
         CarbonLiftModalSheet(onDismiss = { expanded = false }, title = title) {
             HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
             Column(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                MuscleBodyPair(intensities, modifier = Modifier.padding(vertical = 14.dp), height = 204.dp)
+                MuscleBodyPair(intensities, modifier = Modifier.padding(vertical = 14.dp), height = 224.dp)
                 if (counts.isEmpty()) {
                     Text(
                         stringResource(R.string.no_exercises_yet),
@@ -90,6 +100,12 @@ internal fun WorkoutMuscleButton(exercises: List<ActiveExerciseUiState>) {
                     )
                 } else {
                     MuscleSetTable(counts, intensities)
+                    Text(
+                        stringResource(R.string.muscle_set_weights),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                        fontSize = 13.sp,
+                        color = colors.textSecondary
+                    )
                 }
             }
         }
@@ -105,8 +121,9 @@ private fun MuscleSetTable(counts: Map<MuscleGroup, Float>, intensities: Map<Mus
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(stringResource(R.string.muscle), fontSize = 14.sp, color = colors.textSecondary)
-        Text(stringResource(R.string.completed_sets), fontSize = 14.sp, color = colors.textSecondary)
+        Text(stringResource(R.string.weighted_sets), fontSize = 14.sp, color = colors.textSecondary)
     }
+    val peak = counts.muscleSetPeak()
     val entries = counts.entries.sortedWith(
         compareByDescending<Map.Entry<MuscleGroup, Float>> { it.value }.thenBy { it.key }
     )
@@ -122,17 +139,18 @@ private fun MuscleSetTable(counts: Map<MuscleGroup, Float>, intensities: Map<Mus
                 modifier = Modifier.weight(1f),
                 fontSize = 15.sp
             )
+            val intensity = intensities.getValue(muscle)
             Box(modifier = Modifier.weight(1.3f)) {
                 Box(
-                    modifier = Modifier.fillMaxWidth(intensities.getValue(muscle))
-                        .height(12.dp).background(colors.primaryBlue, RoundedCornerShape(3.dp))
+                    modifier = Modifier.fillMaxWidth(count / peak)
+                        .height(12.dp).background(muscleTint(colors.primaryBlue, intensity), RoundedCornerShape(3.dp))
                 )
             }
             Text(
-                UnitFormatter.formatNumber(count.toDouble()),
+                formatMuscleSets(count),
                 fontSize = 15.sp,
                 textAlign = TextAlign.End,
-                modifier = Modifier.widthIn(min = 36.dp)
+                modifier = Modifier.widthIn(min = 48.dp)
             )
         }
     }

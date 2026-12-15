@@ -53,11 +53,13 @@ import com.carbonlift.app.data.model.UserPreferences
 import com.carbonlift.app.data.model.WorkoutExerciseItem
 import com.carbonlift.app.data.model.WorkoutWithExercises
 import com.carbonlift.app.data.model.localizedName
+import com.carbonlift.app.ui.savedMuscleCounts
 import com.carbonlift.app.ui.components.CarbonLiftModalSheet
 import com.carbonlift.app.ui.components.DateFormatters
 import com.carbonlift.app.ui.components.ExerciseAvatar
 import com.carbonlift.app.ui.components.SheetMenuCard
 import com.carbonlift.app.ui.components.SheetMenuItem
+import com.carbonlift.app.ui.screens.workout.WorkoutMuscleButton
 import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
 import kotlin.math.roundToInt
 
@@ -112,7 +114,8 @@ fun WorkoutDetailScreen(
             return@Column
         }
 
-        val muscleSplits = remember(workout) { computeMuscleSplit(workout) }
+        val muscleCounts = remember(workout) { savedMuscleCounts(listOf(workout)) }
+        val muscleSplits = remember(muscleCounts) { computeMuscleSplit(muscleCounts) }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -191,12 +194,7 @@ fun WorkoutDetailScreen(
             if (muscleSplits.isNotEmpty()) {
                 item {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                        Text(
-                            text = stringResource(R.string.muscle_split),
-                            color = colors.textPrimary,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        WorkoutMuscleButton(muscleCounts, label = stringResource(R.string.muscle_split))
                         Spacer(Modifier.height(12.dp))
                         val visible = if (showAllMuscles) muscleSplits else muscleSplits.take(3)
                         visible.forEach { (muscle, pct) ->
@@ -484,18 +482,9 @@ private fun columnHeaderLabel(type: ExerciseType): String = when (type) {
     ExerciseType.WEIGHT_AND_DISTANCE -> stringResource(R.string.weight_distance_header)
 }
 
-private fun computeMuscleSplit(workout: WorkoutWithExercises): List<Pair<MuscleGroup, Int>> {
-    val weights = mutableMapOf<MuscleGroup, Double>()
-    for (ex in workout.exercises) {
-        val setCount = ex.sets.count { it.isCompleted }.coerceAtLeast(1)
-        val primary = ex.exercise.primaryMuscle
-        weights[primary] = (weights[primary] ?: 0.0) + setCount.toDouble()
-        for (sec in ex.exercise.secondaryMuscles) {
-            weights[sec] = (weights[sec] ?: 0.0) + setCount * 0.5
-        }
-    }
+private fun computeMuscleSplit(weights: Map<MuscleGroup, Float>): List<Pair<MuscleGroup, Int>> {
     val total = weights.values.sum()
-    if (total <= 0.0) return emptyList()
+    if (total <= 0f) return emptyList()
     return weights.entries
         .sortedByDescending { it.value }
         .map { (m, v) -> m to ((v / total) * 100.0).roundToInt().coerceAtLeast(1) }

@@ -60,6 +60,8 @@ import com.carbonlift.app.ui.components.DateFormatters
 import com.carbonlift.app.ui.components.ExerciseAvatar
 import com.carbonlift.app.ui.components.SheetMenuCard
 import com.carbonlift.app.ui.components.SheetMenuItem
+import com.carbonlift.app.ui.savedMuscleCounts
+import com.carbonlift.app.ui.screens.workout.WorkoutMuscleButton
 import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
 
 /**
@@ -270,10 +272,11 @@ private fun WorkoutFeedCard(
 
         Spacer(Modifier.height(12.dp))
 
-        // Metrics row matching Page 1: Time | Volume | Records
+        val muscleCounts = remember(workout) { savedMuscleCounts(listOf(workout)) }
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(32.dp)
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             StatColumn(
                 label = stringResource(R.string.time),
@@ -304,6 +307,7 @@ private fun WorkoutFeedCard(
                     )
                 }
             }
+            WorkoutMuscleButton(muscleCounts)
         }
 
         if (workout.mediaUris.isNotEmpty()) {
