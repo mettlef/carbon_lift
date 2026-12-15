@@ -10,6 +10,7 @@ import com.carbonlift.app.data.model.SetType
 import com.carbonlift.app.data.model.UserPreferences
 import com.carbonlift.app.data.model.WeightUnit
 import com.carbonlift.app.data.model.WorkoutSet
+import com.carbonlift.app.data.repository.previousExerciseLookup
 import com.carbonlift.app.ui.appendSetToActiveExercise
 import com.carbonlift.app.ui.applyTransformToActiveExercise
 import com.carbonlift.app.ui.formatPreviousText
@@ -225,5 +226,53 @@ class PreviousSetMatcherTest {
         assertEquals("-", updated.sets[1].previousText)
         assertEquals("", updated.sets[1].weightInput)
         assertEquals("", updated.sets[1].repsInput)
+    }
+
+    @Test
+    fun addedThirdSetUsesNewestThirdSetWithoutIncreasingStartingRows() {
+        fun session(vararg reps: Int) = reps.mapIndexed { i, n ->
+            WorkoutSet(sortOrder = i, weightKg = 8.0, reps = n)
+        }
+        val latest = session(12, 12)
+        val history = previousExerciseLookup(
+            listOf(latest, session(12, 10), session(12, 11, 6), session(13, 14, 14)),
+            workoutNote = ""
+        )
+        assertEquals(latest, history.latestSets)
+        assertEquals(listOf(12, 12, 6), history.sets.map { it.reps })
+        val exercise = ActiveExerciseUiState(
+            localId = "curl",
+            exercise = benchPress,
+            previousSets = history.sets,
+            sets = history.latestSets.map { ActiveSetUiState(it.sortOrder.toString()) }
+        )
+        val withThird = appendSetToActiveExercise(exercise, prefsKg)
+        val third = withThird.sets.last()
+        assertEquals("8 kg x 6", third.previousText)
+        assertEquals("8", third.weightInput)
+        assertEquals("6", third.repsInput)
+        assertEquals("-", appendSetToActiveExercise(withThird, prefsKg).sets.last().previousText)
+    }
+
+    @Test
+    fun olderWarmupsAndNormalSetsFillOnlyMissingPositionsOfTheirOwnType() {
+        val first = WorkoutSet(sortOrder = 0, weightKg = 50.0)
+        val warmup = WorkoutSet(sortOrder = 0, setType = SetType.WARMUP, weightKg = 20.0)
+        val second = WorkoutSet(sortOrder = 2, weightKg = 45.0)
+        val history = previousExerciseLookup(
+            listOf(
+                listOf(first),
+                listOf(warmup, first.copy(sortOrder = 1, weightKg = 40.0), second),
+                listOf(warmup.copy(weightKg = 10.0), warmup.copy(sortOrder = 1, weightKg = 25.0))
+            ),
+            workoutNote = "latest"
+        )
+        assertEquals(listOf(first), history.latestSets)
+        val matched = matchPreviousSetsByType(
+            listOf(SetType.WARMUP, SetType.WARMUP, SetType.NORMAL, SetType.NORMAL, SetType.NORMAL),
+            history.sets
+        )
+        assertEquals(listOf(20.0, 25.0, 50.0, 45.0, null), matched.map { it?.weightKg })
+        assertEquals("latest", history.workoutNote)
     }
 }

@@ -176,6 +176,22 @@ interface WorkoutDao {
     @Query("SELECT * FROM workouts WHERE id = :id")
     suspend fun getWorkoutById(id: Long): WorkoutRelation?
 
+    @Query("""
+        SELECT s.* FROM workout_sets s
+        JOIN workout_exercises x ON x.id = s.workoutExerciseId
+        JOIN workouts w ON w.id = x.workoutId
+        WHERE x.exerciseId = :exerciseId AND s.isCompleted = 1
+          AND (:routineId IS NULL OR w.routineId = :routineId)
+          AND (:excludeWorkoutId IS NULL OR w.startedAtMillis <
+              (SELECT startedAtMillis FROM workouts WHERE id = :excludeWorkoutId))
+        ORDER BY w.startedAtMillis DESC, w.id DESC, x.sortOrder, x.id, s.sortOrder, s.id
+    """)
+    suspend fun getCompletedExerciseSets(
+        exerciseId: Long,
+        routineId: Long?,
+        excludeWorkoutId: Long?
+    ): List<WorkoutSetEntity>
+
     @Query("SELECT startedAtMillis FROM workouts WHERE startedAtMillis >= :startMillis AND startedAtMillis < :endMillis")
     suspend fun getWorkoutTimestampsInRange(startMillis: Long, endMillis: Long): List<Long>
 

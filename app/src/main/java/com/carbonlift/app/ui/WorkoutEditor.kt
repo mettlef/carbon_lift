@@ -130,8 +130,8 @@ class WorkoutEditor(
                     ex.id,
                     excludeWorkoutId = session.editingWorkoutId
                 )
-                val initialSets = if (prev.sets.isNotEmpty()) {
-                    prev.sets.map { p ->
+                val initialSets = if (prev.latestSets.isNotEmpty()) {
+                    prev.latestSets.map { p ->
                         ActiveSetUiState(
                             localId = UUID.randomUUID().toString(),
                             setType = p.setType,

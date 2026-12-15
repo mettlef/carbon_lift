@@ -51,9 +51,35 @@ data class BackupPayload(
 )
 
 data class PreviousExerciseLookup(
+    val latestSets: List<WorkoutSet>,
     val sets: List<WorkoutSet>,
     val workoutNote: String
 )
+
+/**
+ * The most recent session supplies the initial rows. For each additional set of a
+ * given type, use the newest session that reached that position within the type.
+ */
+internal fun previousExerciseLookup(
+    newestFirst: List<List<WorkoutSet>>,
+    workoutNote: String
+): PreviousExerciseLookup {
+    val latest = newestFirst.firstOrNull().orEmpty()
+    val matches = latest.toMutableList()
+    val matchedCounts = latest.groupingBy { it.setType }.eachCount().toMutableMap()
+    for (session in newestFirst.drop(1)) {
+        val positions = mutableMapOf<SetType, Int>()
+        for (set in session) {
+            val position = positions.getOrDefault(set.setType, 0) + 1
+            positions[set.setType] = position
+            if (position > matchedCounts.getOrDefault(set.setType, 0)) {
+                matches.add(set)
+                matchedCounts[set.setType] = position
+            }
+        }
+    }
+    return PreviousExerciseLookup(latest, matches, workoutNote)
+}
 
 class WorkoutRepository(
     private val resources: android.content.res.Resources,
@@ -254,28 +280,18 @@ class WorkoutRepository(
         routineId: Long?,
         excludeWorkoutId: Long? = null
     ): PreviousExerciseLookup {
-        val allWorkouts = workoutDao.getAllWorkoutsOnce()
-            .filter { it.workout.id != excludeWorkoutId }
-            .sortedByDescending { it.workout.startedAtMillis }
-
-        val match = allWorkouts.firstOrNull { w ->
-            val matchesMode = mode == PreviousWorkoutMode.ANY_WORKOUT ||
-                (routineId != null && w.workout.routineId == routineId)
-            matchesMode && w.exercises.any { it.exercise.id == exerciseId }
-        } ?: allWorkouts.firstOrNull { w ->
-            w.exercises.any { it.exercise.id == exerciseId }
-        }
-
-        val exerciseEntity = exerciseDao.getById(exerciseId)
-        val matchedExercise = match?.exercises?.firstOrNull { it.exercise.id == exerciseId }
-        val prevSets = matchedExercise?.sets
-            ?.sortedBy { it.sortOrder }
-            ?.map { it.toDomain() }
-            ?: emptyList()
-
-        return PreviousExerciseLookup(
-            sets = prevSets,
-            workoutNote = exerciseEntity?.lastWorkoutNote.orEmpty()
+        val preferredRoutine = routineId.takeIf { mode == PreviousWorkoutMode.SAME_ROUTINE }
+        val history = workoutDao.getCompletedExerciseSets(exerciseId, preferredRoutine, excludeWorkoutId)
+            .ifEmpty {
+                // Preserve the existing fallback for an exercise new to this routine.
+                if (preferredRoutine != null) workoutDao.getCompletedExerciseSets(exerciseId, null, excludeWorkoutId)
+                else emptyList()
+            }
+        return previousExerciseLookup(
+            newestFirst = history.groupBy { it.workoutExerciseId }.values.map { sets ->
+                sets.map { it.toDomain() }
+            },
+            workoutNote = exerciseDao.getById(exerciseId)?.lastWorkoutNote.orEmpty()
         )
     }
 
