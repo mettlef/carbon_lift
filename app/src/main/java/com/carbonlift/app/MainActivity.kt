@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -66,6 +67,8 @@ import androidx.navigation.navArgument
 import com.carbonlift.app.data.model.UnitFormatter
 import com.carbonlift.app.data.model.localizedName
 import com.carbonlift.app.ui.CarbonLiftViewModel
+import com.carbonlift.app.ui.WorkoutEditViewModel
+import com.carbonlift.app.ui.WorkoutEditor
 import com.carbonlift.app.ui.components.ClearFocusWhenKeyboardDismissed
 import com.carbonlift.app.ui.screens.exercise.CreateExerciseScreen
 import com.carbonlift.app.ui.screens.exercise.ExerciseBrowserMode
@@ -92,7 +95,7 @@ import com.carbonlift.app.ui.screens.profile.SoundsSettingsScreen
 import com.carbonlift.app.ui.screens.profile.StatisticsScreen
 import com.carbonlift.app.ui.screens.profile.UnitsSettingsScreen
 import com.carbonlift.app.ui.screens.profile.WorkoutSettingsScreen
-import com.carbonlift.app.ui.screens.workout.ActiveWorkoutScreen
+import com.carbonlift.app.ui.screens.workout.WorkoutEditorScreen
 import com.carbonlift.app.ui.screens.workout.ClockBottomSheet
 import com.carbonlift.app.ui.screens.workout.FinishWorkoutScreen
 import com.carbonlift.app.ui.screens.workout.ReorderExercisesScreen
@@ -194,17 +197,17 @@ private fun CarbonLiftRoot(
     val isRestRunning by vm.isRestTimerRunning.collectAsState()
     val stopwatchSeconds by vm.stopwatchSeconds.collectAsState()
     val isStopwatchRunning by vm.isStopwatchRunning.collectAsState()
-    val prBanner by vm.prBanner.collectAsState()
 
     var showClockSheet by remember { mutableStateOf(false) }
     var showDiscardMinimizedConfirm by remember { mutableStateOf(false) }
 
     val hideBottomBarRoutes = setOf(
         "active_workout",
+        EDIT_WORKOUT_ROUTE,
         "finish_workout",
         "routine_editor",
         "routine_reorder",
-        "active_reorder",
+        "workout_reorder/{target}",
         "log_measurement"
     )
     val isPickerOrCreate = currentRoute?.startsWith("exercise_picker") == true ||
@@ -414,10 +417,7 @@ private fun CarbonLiftRoot(
                         workouts = workouts,
                         preferences = prefs,
                         onOpenWorkoutDetail = { id -> navController.navigate("workout_detail/$id") },
-                        onEditWorkout = { w ->
-                            vm.startEditingExistingWorkout(w)
-                            navController.navigate("active_workout")
-                        },
+                        onEditWorkout = { w -> navController.navigate("edit_workout/${w.id}") },
                         onDeleteWorkout = { id -> vm.deleteWorkout(id) },
                         onGoToWorkoutTab = { navigateToTab(navController, "workout") }
                     )
@@ -433,10 +433,7 @@ private fun CarbonLiftRoot(
                         workout = workout,
                         preferences = prefs,
                         onBack = { navController.popBackStack() },
-                        onEditWorkout = { w ->
-                            vm.startEditingExistingWorkout(w)
-                            navController.navigate("active_workout")
-                        },
+                        onEditWorkout = { w -> navController.navigate("edit_workout/${w.id}") },
                         onDeleteWorkout = { id -> vm.deleteWorkout(id) },
                         onOpenExercise = { exId -> navController.navigate("exercise_summary/$exId") }
                     )
@@ -535,66 +532,27 @@ private fun CarbonLiftRoot(
                     )
                 }
 
-                // --- Active Workout, Reorder & Finish ---
                 composable("active_workout") {
-                    val session = activeWorkout
-                    if (session == null) {
-                        Box(Modifier.fillMaxSize().background(colors.background))
-                    } else {
-                        ActiveWorkoutScreen(
-                            session = session,
-                            preferences = prefs,
-                            restTimerTargetSeconds = restTarget,
-                            restTimerRemainingSeconds = restRemaining,
-                            isRestTimerRunning = isRestRunning,
-                            prBanner = prBanner,
-                            onDismissPrBanner = { vm.dismissPrBanner() },
-                            onCollapse = { navController.popBackStack() },
-                            onOpenClock = { showClockSheet = true },
-                            onFinishClick = { navController.navigate("finish_workout") },
-                            onCompleteAllSetsAndFinish = {
-                                vm.completeAllUnfinishedSets()
-                                navController.navigate("finish_workout")
-                            },
-                            onDeleteUnfinishedSetsAndFinish = {
-                                vm.removeAllUnfinishedSets()
-                                navController.navigate("finish_workout")
-                            },
-                            onOpenWorkoutSettings = { navController.navigate("settings_workouts") },
-                            onDiscardWorkout = {
-                                vm.discardActiveWorkout()
-                                navController.navigate("home") {
-                                    popUpTo(navController.graph.id) { inclusive = true }
-                                    launchSingleTop = true
-                                }
-                            },
-                            onAddExerciseClick = { navController.navigate("exercise_picker/workout/none") },
-                            onReplaceExerciseClick = { localId -> navController.navigate("exercise_picker/workout/$localId") },
-                            onRemoveExercise = { localId -> vm.removeExerciseFromActiveWorkout(localId) },
-                            onReorderClick = { navController.navigate("active_reorder") },
-                            onOpenExerciseSummary = { exId -> navController.navigate("exercise_summary/$exId") },
-                            onUpdateRestTimer = { localId, sec -> vm.updateActiveExerciseRestTimer(localId, sec) },
-                            onToggleNote = { localId -> vm.toggleWorkoutNoteVisible(localId) },
-                            onUpdateWorkoutNote = { localId, note -> vm.updateWorkoutNote(localId, note) },
-                            onAddSet = { localId -> vm.addSetToActiveExercise(localId) },
-                            onUpdateSet = { exId, sId, tr -> vm.updateActiveSet(exId, sId, tr) },
-                            onRemoveSet = { exId, sId -> vm.removeActiveSet(exId, sId) },
-                            onToggleSetCompleted = { exId, sId -> vm.toggleSetCompleted(exId, sId) },
-                            onToggleInlineTimer = { exId, sId -> vm.toggleInlineSetTimer(exId, sId) },
-                            onAdjustRestTimer = { delta -> vm.adjustRestTimer(delta) },
-                            onSkipRestTimer = { vm.resetRestTimer() }
-                        )
-                    }
+                    WorkoutDestination(vm, vm.liveEditor, navController) { showClockSheet = true }
                 }
 
-                composable("active_reorder") {
-                    val items = activeWorkout?.exercises?.map { ReorderableExerciseRow(it.localId, it.exercise) }.orEmpty()
+                composable(
+                    route = EDIT_WORKOUT_ROUTE,
+                    arguments = listOf(navArgument("workoutId") { type = NavType.LongType })
+                ) { entry ->
+                    WorkoutDestination(vm, historyEditor(vm, entry), navController) { }
+                }
+
+                composable("workout_reorder/{target}") { entry ->
+                    val editor = workoutEditorForTarget(vm, navController, entry)
+                    val session by editor.session.collectAsState()
+                    val items = session?.exercises?.map { ReorderableExerciseRow(it.localId, it.exercise) }.orEmpty()
                     ReorderExercisesScreen(
                         initialItems = items,
                         onBack = { navController.popBackStack() },
                         onDone = { reordered ->
-                            val byId = activeWorkout?.exercises?.associateBy { it.localId }.orEmpty()
-                            vm.updateActiveWorkoutExercises(reordered.mapNotNull { byId[it.localId] })
+                            val byId = session?.exercises?.associateBy { it.localId }.orEmpty()
+                            editor.reorderExercises(reordered.mapNotNull { byId[it.localId] })
                             navController.popBackStack()
                         }
                     )
@@ -609,9 +567,7 @@ private fun CarbonLiftRoot(
                             session = session,
                             preferences = prefs,
                             onBack = { navController.popBackStack() },
-                            onUpdateMetadata = { t, desc, dur, started, media ->
-                                vm.updateFinishMetadata(t, desc, dur, started, media)
-                            },
+                            onUpdateMetadata = vm.liveEditor::updateMetadata,
                             onSaveWorkout = {
                                 vm.saveActiveWorkout {
                                     navController.navigate("home") {
@@ -642,6 +598,7 @@ private fun CarbonLiftRoot(
                     val target = entry.arguments?.getString("target") ?: "workout"
                     val replaceLocalId = entry.arguments?.getString("replaceLocalId") ?: "none"
                     val isReplace = replaceLocalId != "none"
+                    val editor = workoutEditorForTarget(vm, navController, entry)
 
                     ExerciseBrowserScreen(
                         mode = if (isReplace) ExerciseBrowserMode.REPLACE_SINGLE else ExerciseBrowserMode.PICK_MULTI,
@@ -655,7 +612,7 @@ private fun CarbonLiftRoot(
                             if (target == "routine") {
                                 vm.addExercisesToRoutineDraft(chosen)
                             } else {
-                                vm.addExercisesToActiveWorkout(chosen)
+                                editor.addExercises(chosen)
                             }
                             navController.popBackStack()
                         },
@@ -663,7 +620,7 @@ private fun CarbonLiftRoot(
                             if (target == "routine") {
                                 vm.replaceExerciseInRoutineDraft(replaceLocalId, ex)
                             } else {
-                                vm.replaceExerciseInActiveWorkout(replaceLocalId, ex)
+                                editor.replaceExercise(replaceLocalId, ex)
                             }
                             navController.popBackStack()
                         }
@@ -932,4 +889,91 @@ private fun CarbonLiftRoot(
             }
         )
     }
+}
+
+private const val EDIT_WORKOUT_ROUTE = "edit_workout/{workoutId}"
+
+@Composable
+private fun historyEditor(vm: CarbonLiftViewModel, entry: NavBackStackEntry): WorkoutEditor {
+    val edit = viewModel<WorkoutEditViewModel>(viewModelStoreOwner = entry) {
+        WorkoutEditViewModel(vm, requireNotNull(entry.arguments).getLong("workoutId"))
+    }
+    return edit.editor
+}
+
+@Composable
+private fun workoutEditorForTarget(
+    vm: CarbonLiftViewModel,
+    navController: NavHostController,
+    entry: NavBackStackEntry
+): WorkoutEditor {
+    if (entry.arguments?.getString("target") != "edit") return vm.liveEditor
+    val owner = remember(entry) { navController.getBackStackEntry(EDIT_WORKOUT_ROUTE) }
+    return historyEditor(vm, owner)
+}
+
+@Composable
+private fun WorkoutDestination(
+    vm: CarbonLiftViewModel,
+    editor: WorkoutEditor,
+    navController: NavHostController,
+    onOpenClock: () -> Unit
+) {
+    val state by editor.session.collectAsState()
+    val session = state ?: return
+    val editing = session.editingWorkoutId != null
+    val target = if (editing) "edit" else "workout"
+    val prefs by vm.preferences.collectAsState()
+    val submit: () -> Unit = {
+        if (editing) {
+            editor.save { navController.popBackStack() }
+        } else {
+            navController.navigate("finish_workout")
+        }
+    }
+
+    WorkoutEditorScreen(
+        session = session,
+        preferences = prefs,
+        restTimerTargetSeconds = vm.restTimerTargetSeconds.collectAsState().value,
+        restTimerRemainingSeconds = vm.restTimerRemainingSeconds.collectAsState().value,
+        isRestTimerRunning = !editing && vm.isRestTimerRunning.collectAsState().value,
+        prBanner = if (editing) null else vm.prBanner.collectAsState().value,
+        onDismissPrBanner = vm::dismissPrBanner,
+        onClose = { navController.popBackStack() },
+        onUpdateMetadata = editor::updateMetadata,
+        onOpenClock = onOpenClock,
+        onSubmit = submit,
+        onCompleteAllSetsAndSubmit = {
+            editor.completeAllUnfinishedSets()
+            submit()
+        },
+        onDeleteUnfinishedSetsAndSubmit = {
+            editor.removeAllUnfinishedSets()
+            submit()
+        },
+        onOpenWorkoutSettings = { navController.navigate("settings_workouts") },
+        onDiscardWorkout = {
+            vm.discardActiveWorkout()
+            navController.navigate("home") {
+                popUpTo(navController.graph.id) { inclusive = true }
+                launchSingleTop = true
+            }
+        },
+        onAddExerciseClick = { navController.navigate("exercise_picker/$target/none") },
+        onReplaceExerciseClick = { localId -> navController.navigate("exercise_picker/$target/$localId") },
+        onRemoveExercise = editor::removeExercise,
+        onReorderClick = { navController.navigate("workout_reorder/$target") },
+        onOpenExerciseSummary = { exId -> navController.navigate("exercise_summary/$exId") },
+        onUpdateRestTimer = editor::updateRestTimer,
+        onToggleNote = editor::toggleWorkoutNoteVisible,
+        onUpdateWorkoutNote = editor::updateWorkoutNote,
+        onAddSet = editor::addSet,
+        onUpdateSet = editor::updateSet,
+        onRemoveSet = editor::removeSet,
+        onToggleSetCompleted = editor::toggleSetCompleted,
+        onToggleInlineTimer = editor::toggleInlineSetTimer,
+        onAdjustRestTimer = vm::adjustRestTimer,
+        onSkipRestTimer = vm::resetRestTimer
+    )
 }

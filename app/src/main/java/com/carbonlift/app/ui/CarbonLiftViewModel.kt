@@ -5,7 +5,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.carbonlift.app.CarbonLiftApp
 import com.carbonlift.app.R
-import com.carbonlift.app.data.model.toInputDoubleOrNull
 import com.carbonlift.app.data.model.ActiveExerciseUiState
 import com.carbonlift.app.data.model.ActiveSetUiState
 import com.carbonlift.app.data.model.ActiveWorkoutSession
@@ -19,7 +18,6 @@ import com.carbonlift.app.data.model.MeasurementUnit
 import com.carbonlift.app.data.model.MuscleGroup
 import com.carbonlift.app.data.model.PrBadge
 import com.carbonlift.app.data.model.PrBannerNotification
-import com.carbonlift.app.data.model.PrRecordDetail
 import com.carbonlift.app.data.model.PreviousWorkoutMode
 import com.carbonlift.app.data.model.RoutineExerciseItem
 import com.carbonlift.app.data.model.RoutineFolder
@@ -30,29 +28,23 @@ import com.carbonlift.app.data.model.TimerSound
 import com.carbonlift.app.data.model.UnitFormatter
 import com.carbonlift.app.data.model.UserPreferences
 import com.carbonlift.app.data.model.WeightUnit
-import com.carbonlift.app.data.model.WorkoutExerciseItem
-import com.carbonlift.app.data.model.WorkoutSet
 import com.carbonlift.app.data.model.WorkoutWithExercises
-import com.carbonlift.app.data.repository.HistoricalPrMetrics
-import com.carbonlift.app.data.repository.MutablePrState
-import com.carbonlift.app.data.repository.evaluateAndAdvancePrs
+import com.carbonlift.app.data.model.toInputDoubleOrNull
 import com.carbonlift.app.ui.util.SoundFeedbackHelper
+import java.time.DayOfWeek
+import java.time.LocalTime
+import java.util.UUID
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.DayOfWeek
-import java.time.LocalTime
-import java.util.UUID
 
 class CarbonLiftViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as CarbonLiftApp
@@ -101,8 +93,8 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     // --- Active Workout Session State ---
-    private val _activeWorkout = MutableStateFlow<ActiveWorkoutSession?>(null)
-    val activeWorkout: StateFlow<ActiveWorkoutSession?> = _activeWorkout.asStateFlow()
+    val liveEditor = WorkoutEditor(app, preferences, viewModelScope, ::onLiveSetCompleted)
+    val activeWorkout = liveEditor.session
 
     private val _isWorkoutExpanded = MutableStateFlow(false)
     val isWorkoutExpanded: StateFlow<Boolean> = _isWorkoutExpanded.asStateFlow()
@@ -258,7 +250,6 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
         _routineDraft.value = null
     }
 
-    private val prHistoryCache = mutableMapOf<Long, HistoricalPrMetrics>()
     private var tickerJob: Job? = null
 
     init {
@@ -271,7 +262,7 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
             while (true) {
                 delay(1_000L)
                 // Tick workout duration
-                _activeWorkout.update { session ->
+                liveEditor.state.update { session ->
                     if (session != null && session.editingWorkoutId == null) {
                         val updatedExercises = session.exercises.map { ex ->
                             val updatedSets = ex.sets.map { s ->
@@ -319,7 +310,7 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
     fun startEmptyWorkout() {
         val prefs = preferences.value
         val defaultTitle = defaultWorkoutTitleForTimeOfDay()
-        _activeWorkout.value = ActiveWorkoutSession(
+        liveEditor.state.value = ActiveWorkoutSession(
             title = defaultTitle,
             startedAtMillis = System.currentTimeMillis(),
             elapsedSeconds = 0,
@@ -339,7 +330,7 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
                     mode = prefs.previousWorkoutMode,
                     routineId = routine.id
                 )
-                prHistoryCache[rx.exercise.id] = repository.getHistoricalPrThresholds(rx.exercise.id)
+                liveEditor.prHistoryCache[rx.exercise.id] = repository.getHistoricalPrThresholds(rx.exercise.id)
                 val matchedPrevSets = matchPreviousSetsByType(rx.sets.map { it.setType }, prev.sets)
                 val sets = rx.sets.mapIndexed { idx, template ->
                     val prevSet = matchedPrevSets[idx]
@@ -376,7 +367,7 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
                     previousSets = prev.sets
                 )
             }
-            _activeWorkout.value = ActiveWorkoutSession(
+            liveEditor.state.value = ActiveWorkoutSession(
                 routineId = routine.id,
                 title = routine.name,
                 startedAtMillis = System.currentTimeMillis(),
@@ -387,349 +378,39 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun startEditingExistingWorkout(workout: WorkoutWithExercises) {
-        viewModelScope.launch {
-            val prefs = preferences.first()
-            val builtExercises = workout.exercises.map { wx ->
-                val prev = repository.getPreviousForExercise(
-                    exerciseId = wx.exercise.id,
-                    mode = prefs.previousWorkoutMode,
-                    routineId = workout.routineId,
-                    excludeWorkoutId = workout.id
-                )
-                prHistoryCache[wx.exercise.id] =
-                    repository.getHistoricalPrThresholds(wx.exercise.id, excludeWorkoutId = workout.id)
-
-                val matchedPrevSets = matchPreviousSetsByType(wx.sets.map { it.setType }, prev.sets)
-                val sets = wx.sets.mapIndexed { idx, s ->
-                    val prevSet = matchedPrevSets[idx]
-                    ActiveSetUiState(
-                        localId = UUID.randomUUID().toString(),
-                        setType = s.setType,
-                        previousText = formatPreviousText(wx.exercise.exerciseType, prevSet, prefs),
-                        rpeInput = s.rpe?.let { UnitFormatter.formatNumber(it) } ?: "",
-                        isCompleted = s.isCompleted,
-                        prBadges = s.prBadges,
-                        hasCustomInputs = true
-                    ).withPrefilledInputs(
-                        weightKg = s.weightKg,
-                        reps = s.reps,
-                        durationSeconds = s.durationSeconds,
-                        distanceKm = s.distanceKm,
-                        prefs = prefs
-                    )
-                }
-                ActiveExerciseUiState(
-                    localId = UUID.randomUUID().toString(),
-                    exercise = wx.exercise,
-                    restTimerSeconds = wx.restTimerSeconds,
-                    routineNote = wx.routineNoteSnapshot,
-                    workoutNote = wx.workoutNote,
-                    showWorkoutNoteField = wx.workoutNote.isNotBlank(),
-                    sets = sets,
-                    previousSets = prev.sets
-                )
-            }
-            val withDetails = builtExercises.fold(builtExercises) { acc, exItem ->
-                recomputeExercisePrsInList(acc, exItem.exercise.id, prefs)
-            }
-            _activeWorkout.value = ActiveWorkoutSession(
-                editingWorkoutId = workout.id,
-                routineId = workout.routineId,
-                title = workout.name,
-                startedAtMillis = workout.startedAtMillis,
-                elapsedSeconds = workout.durationSeconds,
-                exercises = withDetails,
-                mediaUris = workout.mediaUris,
-                description = workout.description
-            )
-            _isWorkoutExpanded.value = true
-        }
-    }
-
-    fun addExercisesToActiveWorkout(selected: List<Exercise>) {
-        viewModelScope.launch {
-            val prefs = preferences.first()
-            val session = _activeWorkout.value ?: return@launch
-            val added = selected.map { ex ->
-                val prev = repository.getPreviousForExercise(
-                    exerciseId = ex.id,
-                    mode = prefs.previousWorkoutMode,
-                    routineId = session.routineId,
-                    excludeWorkoutId = session.editingWorkoutId
-                )
-                prHistoryCache[ex.id] = repository.getHistoricalPrThresholds(
-                    ex.id,
-                    excludeWorkoutId = session.editingWorkoutId
-                )
-                val initialSets = if (prev.sets.isNotEmpty()) {
-                    prev.sets.map { p ->
-                        ActiveSetUiState(
-                            localId = UUID.randomUUID().toString(),
-                            setType = p.setType,
-                            previousText = formatPreviousText(ex.exerciseType, p, prefs)
-                        ).withPrefilledInputs(
-                            weightKg = p.weightKg,
-                            reps = p.reps,
-                            durationSeconds = p.durationSeconds,
-                            distanceKm = p.distanceKm,
-                            prefs = prefs
-                        )
-                    }
-                } else {
-                    listOf(ActiveSetUiState(localId = UUID.randomUUID().toString()))
-                }
-                ActiveExerciseUiState(
-                    localId = UUID.randomUUID().toString(),
-                    exercise = ex,
-                    restTimerSeconds = prefs.defaultRestTimerSeconds,
-                    routineNote = "",
-                    workoutNote = prev.workoutNote,
-                    showWorkoutNoteField = prev.workoutNote.isNotBlank(),
-                    sets = initialSets,
-                    previousSets = prev.sets
-                )
-            }
-            _activeWorkout.update { it?.copy(exercises = it.exercises + added) }
-        }
-    }
-
-    fun replaceExerciseInActiveWorkout(targetLocalId: String, replacement: Exercise) {
-        viewModelScope.launch {
-            val prefs = preferences.first()
-            val session = _activeWorkout.value ?: return@launch
-            val prev = repository.getPreviousForExercise(
-                exerciseId = replacement.id,
-                mode = prefs.previousWorkoutMode,
-                routineId = session.routineId,
-                excludeWorkoutId = session.editingWorkoutId
-            )
-            prHistoryCache[replacement.id] = repository.getHistoricalPrThresholds(
-                replacement.id,
-                excludeWorkoutId = session.editingWorkoutId
-            )
-            _activeWorkout.update { current ->
-                current?.copy(
-                    exercises = current.exercises.map { ex ->
-                        if (ex.localId == targetLocalId) {
-                            val matchedPrevSets = matchPreviousSetsByType(ex.sets.map { it.setType }, prev.sets)
-                            val newSets = ex.sets.mapIndexed { idx, oldSet ->
-                                val prevSet = matchedPrevSets[idx]
-                                oldSet.withPrefilledInputs(
-                                    weightKg = prevSet?.weightKg,
-                                    reps = prevSet?.reps,
-                                    durationSeconds = prevSet?.durationSeconds,
-                                    distanceKm = prevSet?.distanceKm,
-                                    prefs = prefs
-                                ).copy(
-                                    previousText = formatPreviousText(replacement.exerciseType, prevSet, prefs),
-                                    isCompleted = false,
-                                    prBadges = emptyList(),
-                                    prDetails = emptyList(),
-                                    hasCustomInputs = false
-                                )
-                            }
-                            ex.copy(
-                                exercise = replacement,
-                                workoutNote = prev.workoutNote,
-                                showWorkoutNoteField = prev.workoutNote.isNotBlank(),
-                                sets = newSets,
-                                previousSets = prev.sets
-                            )
-                        } else ex
-                    }
-                )
-            }
-        }
-    }
-
-    fun updateActiveWorkoutExercises(newOrder: List<ActiveExerciseUiState>) {
-        _activeWorkout.update { it?.copy(exercises = newOrder) }
-    }
-
-    fun removeExerciseFromActiveWorkout(localId: String) {
-        _activeWorkout.update { current ->
-            current?.copy(exercises = current.exercises.filterNot { it.localId == localId })
-        }
-    }
-
-    fun updateActiveExerciseRestTimer(localId: String, seconds: Int) {
-        _activeWorkout.update { current ->
-            current?.copy(
-                exercises = current.exercises.map {
-                    if (it.localId == localId) it.copy(restTimerSeconds = seconds) else it
-                }
-            )
-        }
-    }
-
-    fun toggleWorkoutNoteVisible(localId: String) {
-        _activeWorkout.update { current ->
-            current?.copy(
-                exercises = current.exercises.map {
-                    if (it.localId == localId) it.copy(showWorkoutNoteField = !it.showWorkoutNoteField) else it
-                }
-            )
-        }
-    }
-
-    fun updateWorkoutNote(localId: String, note: String) {
-        _activeWorkout.update { current ->
-            current?.copy(
-                exercises = current.exercises.map {
-                    if (it.localId == localId) it.copy(workoutNote = note) else it
-                }
-            )
-        }
-    }
-
-    fun addSetToActiveExercise(localId: String) {
+    private fun onLiveSetCompleted(ex: ActiveExerciseUiState, updatedTarget: ActiveSetUiState) {
         val prefs = preferences.value
-        _activeWorkout.update { current ->
-            current?.copy(
-                exercises = current.exercises.map { ex ->
-                    if (ex.localId == localId) appendSetToActiveExercise(ex, prefs) else ex
-                }
-            )
-        }
-    }
+        val triggeredPr = updatedTarget.prBadges
+        val triggeredDetails = updatedTarget.prDetails
 
-    fun updateActiveSet(
-        exerciseLocalId: String,
-        setLocalId: String,
-        transform: (ActiveSetUiState) -> ActiveSetUiState
-    ) {
-        val prefs = preferences.value
-        _activeWorkout.update { current ->
-            if (current == null) return@update null
-            val targetEx = current.exercises.find { it.localId == exerciseLocalId } ?: return@update current
-            val updatedList = current.exercises.map { ex ->
-                if (ex.localId == exerciseLocalId) {
-                    applyTransformToActiveExercise(ex, setLocalId, prefs, transform)
-                } else ex
-            }
-            current.copy(exercises = recomputeExercisePrsInList(updatedList, targetEx.exercise.id, prefs))
-        }
-    }
-
-    fun removeActiveSet(exerciseLocalId: String, setLocalId: String) {
-        val prefs = preferences.value
-        _activeWorkout.update { current ->
-            if (current == null) return@update null
-            val targetEx = current.exercises.find { it.localId == exerciseLocalId } ?: return@update current
-            val updatedList = current.exercises.map { ex ->
-                if (ex.localId == exerciseLocalId) {
-                    removeSetFromActiveExercise(ex, setLocalId, prefs)
-                } else ex
-            }
-            current.copy(exercises = recomputeExercisePrsInList(updatedList, targetEx.exercise.id, prefs))
-        }
-    }
-
-    fun toggleSetCompleted(exerciseLocalId: String, setLocalId: String) {
-        val prefs = preferences.value
-        val session = _activeWorkout.value ?: return
-        val ex = session.exercises.find { it.localId == exerciseLocalId } ?: return
-        val targetSet = ex.sets.find { it.localId == setLocalId } ?: return
-        val becomingCompleted = !targetSet.isCompleted
-
-        val updatedExercises = recomputeExercisePrsInList(
-            exercises = session.exercises.map { item ->
-                if (item.localId == exerciseLocalId) {
-                    item.copy(
-                        sets = item.sets.map { s ->
-                            if (s.localId == setLocalId) {
-                                s.copy(
-                                    isCompleted = becomingCompleted,
-                                    isTimerRunning = if (becomingCompleted) false else s.isTimerRunning
-                                )
-                            } else s
-                        }
-                    )
-                } else item
-            },
-            exerciseId = ex.exercise.id,
-            prefs = prefs
-        )
-
-        _activeWorkout.update { current ->
-            current?.copy(exercises = updatedExercises)
-        }
-
-        if (becomingCompleted) {
-            val updatedTarget = updatedExercises
-                .find { it.localId == exerciseLocalId }
-                ?.sets
-                ?.find { it.localId == setLocalId }
-            val triggeredPr = updatedTarget?.prBadges.orEmpty()
-            val triggeredDetails = updatedTarget?.prDetails.orEmpty()
-
-            if (triggeredPr.isNotEmpty()) {
-                if (prefs.livePrNotificationEnabled) {
-                    SoundFeedbackHelper.playLivePr(prefs)
-                    val headlineDetail = triggeredDetails.firstOrNull {
-                        it.badge == PrBadge.BEST_1RM || it.badge == PrBadge.BEST_WORK || it.badge == PrBadge.FASTEST_PACE
-                    } ?: triggeredDetails.first()
-                    val banner = PrBannerNotification(
-                        id = UUID.randomUUID().toString(),
-                        exercise = ex.exercise,
-                        headline = "${app.getString(headlineDetail.badge.labelRes)} - ${headlineDetail.valueText}",
-                        details = triggeredDetails
-                    )
-                    _prBanner.value = banner
-                    prBannerJob?.cancel()
-                    prBannerJob = viewModelScope.launch {
-                        delay(3_500L)
-                        if (_prBanner.value?.id == banner.id) {
-                            _prBanner.value = null
-                        }
+        if (triggeredPr.isNotEmpty()) {
+            if (prefs.livePrNotificationEnabled) {
+                SoundFeedbackHelper.playLivePr(prefs)
+                val headlineDetail = triggeredDetails.firstOrNull {
+                    it.badge == PrBadge.BEST_1RM || it.badge == PrBadge.BEST_WORK || it.badge == PrBadge.FASTEST_PACE
+                } ?: triggeredDetails.first()
+                val banner = PrBannerNotification(
+                    id = UUID.randomUUID().toString(),
+                    exercise = ex.exercise,
+                    headline = "${app.getString(headlineDetail.badge.labelRes)} - ${headlineDetail.valueText}",
+                    details = triggeredDetails
+                )
+                _prBanner.value = banner
+                prBannerJob?.cancel()
+                prBannerJob = viewModelScope.launch {
+                    delay(3_500L)
+                    if (_prBanner.value?.id == banner.id) {
+                        _prBanner.value = null
                     }
                 }
-            } else {
-                SoundFeedbackHelper.playSetChecked(prefs)
             }
-
-            // Auto-start rest timer if set on exercise
-            if (ex.restTimerSeconds > 0) {
-                startRestTimer(ex.restTimerSeconds)
-            }
+        } else {
+            SoundFeedbackHelper.playSetChecked(prefs)
         }
-    }
 
-    fun toggleInlineSetTimer(exerciseLocalId: String, setLocalId: String) {
-        updateActiveSet(exerciseLocalId, setLocalId) { it.copy(isTimerRunning = !it.isTimerRunning) }
-    }
-
-    fun completeAllUnfinishedSets() {
-        val prefs = preferences.value
-        _activeWorkout.update { current ->
-            if (current == null) return@update null
-            var updatedExercises = current.exercises.map { ex ->
-                ex.copy(
-                    sets = ex.sets.map { s ->
-                        if (s.isCompleted) s else s.copy(isCompleted = true, isTimerRunning = false)
-                    }
-                )
-            }
-            for (exId in updatedExercises.map { it.exercise.id }.distinct()) {
-                updatedExercises = recomputeExercisePrsInList(updatedExercises, exId, prefs)
-            }
-            current.copy(exercises = updatedExercises)
-        }
-    }
-
-    fun removeAllUnfinishedSets() {
-        val prefs = preferences.value
-        _activeWorkout.update { current ->
-            if (current == null) return@update null
-            var updatedExercises = current.exercises.mapNotNull { ex ->
-                val completed = ex.sets.filter { it.isCompleted }
-                if (completed.isEmpty()) null else ex.copy(sets = completed)
-            }
-            for (exId in updatedExercises.map { it.exercise.id }.distinct()) {
-                updatedExercises = recomputeExercisePrsInList(updatedExercises, exId, prefs)
-            }
-            current.copy(exercises = updatedExercises)
+        // Auto-start rest timer if set on exercise
+        if (ex.restTimerSeconds > 0) {
+            startRestTimer(ex.restTimerSeconds)
         }
     }
 
@@ -783,68 +464,16 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
         _stopwatchSeconds.value = 0
     }
 
-    fun updateFinishMetadata(
-        title: String? = null,
-        description: String? = null,
-        durationSeconds: Int? = null,
-        startedAtMillis: Long? = null,
-        mediaUris: List<String>? = null
-    ) {
-        _activeWorkout.update { current ->
-            current?.copy(
-                title = title ?: current.title,
-                description = description ?: current.description,
-                elapsedSeconds = durationSeconds ?: current.elapsedSeconds,
-                startedAtMillis = startedAtMillis ?: current.startedAtMillis,
-                mediaUris = mediaUris ?: current.mediaUris
-            )
-        }
-    }
-
     fun discardActiveWorkout() {
-        _activeWorkout.value = null
+        liveEditor.state.value = null
         _isWorkoutExpanded.value = false
         _isRestTimerRunning.value = false
     }
 
     fun saveActiveWorkout(onSaved: (Long) -> Unit) {
-        val session = _activeWorkout.value ?: return
-        val prefs = preferences.value
-        viewModelScope.launch {
-            val workoutExercises = session.exercises.mapIndexedNotNull { idx, ex ->
-                val completedSets = ex.sets.filter { it.isCompleted }
-                if (completedSets.isEmpty()) {
-                    null
-                } else {
-                    WorkoutExerciseItem(
-                        exercise = ex.exercise,
-                        sortOrder = idx,
-                        restTimerSeconds = ex.restTimerSeconds,
-                        routineNoteSnapshot = ex.routineNote,
-                        workoutNote = ex.workoutNote,
-                        sets = completedSets.mapIndexed { sIdx, s ->
-                            s.toWorkoutSet(sIdx, prefs.weightUnit, prefs.distanceUnit, true)
-                        }
-                    )
-                }
-            }
-            val duration = session.elapsedSeconds.coerceAtLeast(60)
-            val workout = WorkoutWithExercises(
-                id = session.editingWorkoutId ?: 0L,
-                name = session.title.ifBlank { app.getString(R.string.workout) },
-                routineId = session.routineId,
-                startedAtMillis = session.startedAtMillis,
-                endedAtMillis = session.startedAtMillis + duration * 1000L,
-                durationSeconds = duration,
-                description = session.description,
-                mediaUris = session.mediaUris,
-                exercises = workoutExercises
-            )
-            val savedId = repository.saveWorkout(workout)
-            onSaved(savedId)
-            _activeWorkout.value = null
-            _isWorkoutExpanded.value = false
-            _isRestTimerRunning.value = false
+        liveEditor.save { id ->
+            discardActiveWorkout()
+            onSaved(id)
         }
     }
 
@@ -891,7 +520,7 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
         )
         // Refresh in-memory active workout exercise metadata if this exercise was edited
         if (id > 0L) {
-            _activeWorkout.update { session ->
+            liveEditor.state.update { session ->
                 session?.copy(
                     exercises = session.exercises.map { exState ->
                         if (exState.exercise.id == savedId) {
@@ -963,146 +592,6 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
     suspend fun importBackupJson(raw: String) = repository.importBackupJson(raw)
     suspend fun importData(raw: String): String = repository.importData(raw)
 
-    private fun recomputeExercisePrsInList(
-        exercises: List<ActiveExerciseUiState>,
-        exerciseId: Long,
-        prefs: UserPreferences
-    ): List<ActiveExerciseUiState> {
-        val history = prHistoryCache[exerciseId] ?: HistoricalPrMetrics()
-        val state = history.toMutableState()
-        return exercises.map { exState ->
-            if (exState.exercise.id != exerciseId) return@map exState
-            val updatedSets = exState.sets.mapIndexed { idx, s ->
-                if (!s.isCompleted || s.setType == SetType.WARMUP) {
-                    s.copy(prBadges = emptyList(), prDetails = emptyList())
-                } else {
-                    val before = state.toSnapshot()
-                    val domainSet = s.toWorkoutSet(idx, prefs.weightUnit, prefs.distanceUnit, completed = true)
-                    val badges = evaluateAndAdvancePrs(exState.exercise.exerciseType, domainSet, state)
-                    val details = buildPrRecordDetails(badges, exState.exercise.exerciseType, domainSet, before, state, prefs)
-                    s.copy(prBadges = badges, prDetails = details)
-                }
-            }
-            exState.copy(sets = updatedSets)
-        }
-    }
-
-    private fun buildPrRecordDetails(
-        badges: List<PrBadge>,
-        type: ExerciseType,
-        set: WorkoutSet,
-        history: HistoricalPrMetrics,
-        afterState: MutablePrState,
-        prefs: UserPreferences
-    ): List<PrRecordDetail> {
-        val wt = set.weightKg ?: 0.0
-        val reps = set.reps ?: 0
-        val dur = set.durationSeconds ?: 0
-        val dist = set.distanceKm ?: 0.0
-        val weightPrefix = type.weightPrefix
-        return badges.map { badge ->
-            when (badge) {
-                PrBadge.HEAVIEST_WEIGHT -> {
-                    val delta = (wt - history.maxWeightKg).takeIf { history.maxWeightKg > 0 && it > 0 }
-                    PrRecordDetail(
-                        badge = badge,
-                        valueText = "$weightPrefix${UnitFormatter.formatWeight(wt, prefs.weightUnit)}",
-                        deltaText = delta?.let { UnitFormatter.formatWeight(it, prefs.weightUnit) }
-                    )
-                }
-                PrBadge.BEST_1RM -> {
-                    val rm = UnitFormatter.calculateEpley1Rm(wt, reps)
-                    val delta = (rm - history.max1RmKg).takeIf { history.max1RmKg > 0 && it > 0 }
-                    PrRecordDetail(
-                        badge = badge,
-                        valueText = "$weightPrefix${UnitFormatter.formatWeight(rm, prefs.weightUnit)}",
-                        deltaText = delta?.let { UnitFormatter.formatWeight(it, prefs.weightUnit) }
-                    )
-                }
-                PrBadge.BEST_SET_VOLUME -> {
-                    val vol = wt * reps
-                    val delta = (vol - history.maxSetVolumeKg).takeIf { history.maxSetVolumeKg > 0 && it > 0 }
-                    PrRecordDetail(
-                        badge = badge,
-                        valueText = UnitFormatter.formatVolume(vol, prefs.weightUnit),
-                        deltaText = delta?.let { UnitFormatter.formatVolume(it, prefs.weightUnit) }
-                    )
-                }
-                PrBadge.MAX_REPS -> {
-                    val delta = (reps - history.maxReps).takeIf { history.maxReps > 0 && it > 0 }
-                    PrRecordDetail(
-                        badge = badge,
-                        valueText = app.getString(R.string.rep_count, reps),
-                        deltaText = delta?.let { app.getString(R.string.rep_count, it) }
-                    )
-                }
-                PrBadge.BEST_SESSION_REPS -> {
-                    val total = afterState.currentSessionReps
-                    val delta = (total - history.maxSessionReps).takeIf { history.maxSessionReps > 0 && it > 0 }
-                    PrRecordDetail(
-                        badge = badge,
-                        valueText = app.getString(R.string.rep_count, total),
-                        deltaText = delta?.let { app.getString(R.string.rep_count, it) }
-                    )
-                }
-                PrBadge.LOWEST_ASSISTANCE -> {
-                    val prevMin = history.minAssistanceKg
-                    val delta = if (prevMin != null && prevMin > wt) prevMin - wt else null
-                    PrRecordDetail(
-                        badge = badge,
-                        valueText = "-${UnitFormatter.formatWeight(wt, prefs.weightUnit)}",
-                        deltaText = delta?.let { "-${UnitFormatter.formatWeight(it, prefs.weightUnit)}" }
-                    )
-                }
-                PrBadge.LONGEST_DURATION -> {
-                    val delta = (dur - history.maxDurationSeconds).takeIf { history.maxDurationSeconds > 0 && it > 0 }
-                    PrRecordDetail(
-                        badge = badge,
-                        valueText = UnitFormatter.formatDurationShort(dur),
-                        deltaText = delta?.let { UnitFormatter.formatDurationShort(it) }
-                    )
-                }
-                PrBadge.BEST_SESSION_DURATION -> {
-                    val total = afterState.currentSessionDurationSeconds
-                    val delta = (total - history.maxSessionDurationSeconds).takeIf { history.maxSessionDurationSeconds > 0 && it > 0 }
-                    PrRecordDetail(
-                        badge = badge,
-                        valueText = UnitFormatter.formatDurationShort(total),
-                        deltaText = delta?.let { UnitFormatter.formatDurationShort(it) }
-                    )
-                }
-                PrBadge.LONGEST_DISTANCE -> {
-                    val delta = (dist - history.maxDistanceKm).takeIf { history.maxDistanceKm > 0 && it > 0 }
-                    PrRecordDetail(
-                        badge = badge,
-                        valueText = "${UnitFormatter.formatNumber(UnitFormatter.kmToDisplay(dist, prefs.distanceUnit))} ${prefs.distanceUnit.shortLabel}",
-                        deltaText = delta?.let { "${UnitFormatter.formatNumber(UnitFormatter.kmToDisplay(it, prefs.distanceUnit))} ${prefs.distanceUnit.shortLabel}" }
-                    )
-                }
-                PrBadge.FASTEST_PACE -> {
-                    PrRecordDetail(
-                        badge = badge,
-                        valueText = UnitFormatter.formatPace(dist, dur, prefs.distanceUnit),
-                        deltaText = null
-                    )
-                }
-                PrBadge.BEST_WORK -> {
-                    val valueText = when (type) {
-                        ExerciseType.DURATION_AND_WEIGHT ->
-                            "${UnitFormatter.formatWeight(wt, prefs.weightUnit)} · ${UnitFormatter.formatDurationShort(dur)}"
-                        else ->
-                            "${UnitFormatter.formatWeight(wt, prefs.weightUnit)} · ${UnitFormatter.formatNumber(UnitFormatter.kmToDisplay(dist, prefs.distanceUnit))} ${prefs.distanceUnit.shortLabel}"
-                    }
-                    PrRecordDetail(
-                        badge = badge,
-                        valueText = valueText,
-                        deltaText = null
-                    )
-                }
-            }
-        }
-    }
-
     private fun defaultWorkoutTitleForTimeOfDay(): String {
         val hour = LocalTime.now().hour
         return when {
@@ -1110,30 +599,5 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
             hour < 17 -> app.getString(R.string.afternoon_workout)
             else -> app.getString(R.string.evening_workout)
         }
-    }
-
-    private fun ActiveSetUiState.toWorkoutSet(
-        sortOrder: Int,
-        weightUnit: WeightUnit,
-        distanceUnit: DistanceUnit,
-        completed: Boolean
-    ): WorkoutSet {
-        val rawWeight = weightInput.toInputDoubleOrNull()
-        val weightKg = rawWeight?.let { UnitFormatter.displayToKg(it, weightUnit) }
-        val reps = repsInput.toIntOrNull()
-        val rawDist = distanceInput.toInputDoubleOrNull()
-        val distKm = rawDist?.let { UnitFormatter.displayToKm(it, distanceUnit) }
-        val rpe = rpeInput.toInputDoubleOrNull()
-        return WorkoutSet(
-            sortOrder = sortOrder,
-            setType = setType,
-            weightKg = weightKg,
-            reps = reps,
-            durationSeconds = durationSecondsInput,
-            distanceKm = distKm,
-            rpe = rpe,
-            isCompleted = completed,
-            prBadges = if (completed) prBadges else emptyList()
-        )
     }
 }

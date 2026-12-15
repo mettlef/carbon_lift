@@ -234,7 +234,9 @@ data class ActiveSetUiState(
     val prBadges: List<PrBadge> = emptyList(),
     val prDetails: List<PrRecordDetail> = emptyList(),
     val isTimerRunning: Boolean = false,
-    val hasCustomInputs: Boolean = false
+    val hasCustomInputs: Boolean = false,
+    // Preserve unrounded measurements when editing in different display units.
+    val originalSet: WorkoutSet? = null
 )
 
 data class ActiveExerciseUiState(

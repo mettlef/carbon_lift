@@ -84,6 +84,7 @@ import com.carbonlift.app.data.model.UnitFormatter
 import com.carbonlift.app.data.model.UserPreferences
 import com.carbonlift.app.data.model.localizedName
 import com.carbonlift.app.data.model.toInputDoubleOrNull
+import com.carbonlift.app.ui.volumeKg
 import com.carbonlift.app.ui.components.CompactNumericCell
 import com.carbonlift.app.ui.components.DurationPickerSheet
 import com.carbonlift.app.ui.components.ExerciseAvatar
@@ -97,7 +98,7 @@ import com.carbonlift.app.ui.components.SetTypeSelectorSheet
 import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
 
 @Composable
-fun ActiveWorkoutScreen(
+internal fun WorkoutEditorScreen(
     session: ActiveWorkoutSession,
     preferences: UserPreferences,
     restTimerTargetSeconds: Int,
@@ -105,11 +106,12 @@ fun ActiveWorkoutScreen(
     isRestTimerRunning: Boolean,
     prBanner: PrBannerNotification?,
     onDismissPrBanner: () -> Unit,
-    onCollapse: () -> Unit,
+    onClose: () -> Unit,
+    onUpdateMetadata: UpdateWorkoutMetadata,
     onOpenClock: () -> Unit,
-    onFinishClick: () -> Unit,
-    onCompleteAllSetsAndFinish: () -> Unit,
-    onDeleteUnfinishedSetsAndFinish: () -> Unit,
+    onSubmit: () -> Unit,
+    onCompleteAllSetsAndSubmit: () -> Unit,
+    onDeleteUnfinishedSetsAndSubmit: () -> Unit,
     onOpenWorkoutSettings: () -> Unit,
     onDiscardWorkout: () -> Unit,
     onAddExerciseClick: () -> Unit,
@@ -131,7 +133,8 @@ fun ActiveWorkoutScreen(
     val colors = LocalCarbonLiftColors.current
     val context = LocalContext.current
 
-    DisposableEffect(preferences.keepAwakeDuringWorkout) {
+    val editing = session.editingWorkoutId != null
+    if (!editing) DisposableEffect(preferences.keepAwakeDuringWorkout) {
         val window = (context as? Activity)?.window
         if (preferences.keepAwakeDuringWorkout) {
             window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -152,22 +155,6 @@ fun ActiveWorkoutScreen(
 
     val completedSetsCount = session.exercises.sumOf { ex -> ex.sets.count { it.isCompleted } }
     val unfinishedSetsCount = session.exercises.sumOf { ex -> ex.sets.count { !it.isCompleted } }
-    val liveVolumeKg = session.exercises.sumOf { ex ->
-        ex.sets.filter { it.isCompleted }.sumOf { s ->
-            val w = s.weightInput.toInputDoubleOrNull()?.let { UnitFormatter.displayToKg(it, preferences.weightUnit) } ?: 0.0
-            val r = s.repsInput.toIntOrNull() ?: 0
-            val d = s.durationSecondsInput ?: 0
-            val dist = s.distanceInput.toInputDoubleOrNull()?.let { UnitFormatter.displayToKm(it, preferences.distanceUnit) } ?: 0.0
-            when (ex.exercise.exerciseType) {
-                ExerciseType.WEIGHT_AND_REPS,
-                ExerciseType.WEIGHTED_BODYWEIGHT -> w * r
-                ExerciseType.DURATION_AND_WEIGHT -> w * (d / 60.0)
-                ExerciseType.WEIGHT_AND_DISTANCE -> w * dist
-                else -> 0.0
-            }
-        }
-    }
-
     val liveMuscles = remember(session.exercises) {
         buildMap<MuscleGroup, Float> {
             session.exercises.forEach { ex ->
@@ -182,97 +169,117 @@ fun ActiveWorkoutScreen(
         }
     }
 
+    val submit = {
+        if (unfinishedSetsCount > 0) showUnfinishedSetsDialog = true else onSubmit()
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Top App Bar (Screenshots 1 & 2)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onCollapse) {
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.minimize), tint = colors.textPrimary)
-                }
-                Text(
-                    text = stringResource(R.string.log_workout),
-                    color = colors.textPrimary,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f)
-                )
-                IconButton(onClick = onOpenClock) {
-                    Icon(
-                        imageVector = Icons.Outlined.Alarm,
-                        contentDescription = stringResource(R.string.clock),
-                        tint = if (isRestTimerRunning) colors.primaryBlue else colors.textPrimary
-                    )
-                }
-                Spacer(Modifier.width(4.dp))
-                Button(
-                    onClick = {
-                        if (unfinishedSetsCount > 0) {
-                            showUnfinishedSetsDialog = true
-                        } else {
-                            onFinishClick()
-                        }
-                    },
-                    shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                    modifier = Modifier.height(36.dp)
+            if (editing) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(stringResource(R.string.finish), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    TextButton(onClick = onClose) {
+                        Text(stringResource(R.string.cancel), color = colors.primaryBlue)
+                    }
+                    Text(stringResource(R.string.edit), color = colors.textPrimary, fontSize = 16.sp)
+                    Button(
+                        onClick = submit,
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(stringResource(R.string.save), color = Color.White, fontWeight = FontWeight.SemiBold)
+                    }
                 }
-            }
+                HorizontalDivider(color = colors.primaryBlue)
+            } else {
+                // Top App Bar (Screenshots 1 & 2)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onClose) {
+                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.minimize), tint = colors.textPrimary)
+                    }
+                    Text(
+                        text = stringResource(R.string.log_workout),
+                        color = colors.textPrimary,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(onClick = onOpenClock) {
+                        Icon(
+                            imageVector = Icons.Outlined.Alarm,
+                            contentDescription = stringResource(R.string.clock),
+                            tint = if (isRestTimerRunning) colors.primaryBlue else colors.textPrimary
+                        )
+                    }
+                    Spacer(Modifier.width(4.dp))
+                    Button(
+                        onClick = submit,
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                        modifier = Modifier.height(36.dp)
+                    ) {
+                        Text(stringResource(R.string.finish), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    }
+                }
 
-            // Live metrics header strip (Screenshots 1 & 2)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.duration), color = colors.textSecondary, fontSize = 12.sp)
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = UnitFormatter.formatDurationShort(session.elapsedSeconds),
-                        color = colors.primaryBlue,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                // Live metrics header strip (Screenshots 1 & 2)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.duration), color = colors.textSecondary, fontSize = 12.sp)
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = UnitFormatter.formatDurationShort(session.elapsedSeconds),
+                            color = colors.primaryBlue,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.volume), color = colors.textSecondary, fontSize = 12.sp)
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = UnitFormatter.formatVolume(session.volumeKg(preferences), preferences.weightUnit),
+                            color = colors.textPrimary,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                    Column(modifier = Modifier.weight(0.75f)) {
+                        Text(stringResource(R.string.sets), color = colors.textSecondary, fontSize = 12.sp)
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = completedSetsCount.toString(),
+                            color = colors.textPrimary,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                    MuscleBodyPair(muscleIntensities = liveMuscles, height = 44.dp)
                 }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.volume), color = colors.textSecondary, fontSize = 12.sp)
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = UnitFormatter.formatVolume(liveVolumeKg, preferences.weightUnit),
-                        color = colors.textPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Column(modifier = Modifier.weight(0.75f)) {
-                    Text(stringResource(R.string.sets), color = colors.textSecondary, fontSize = 12.sp)
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = completedSetsCount.toString(),
-                        color = colors.textPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                MuscleBodyPair(muscleIntensities = liveMuscles, height = 44.dp)
+                HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
             }
-            HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
 
             Box(modifier = Modifier.weight(1f)) {
-                if (session.exercises.isEmpty()) {
+                if (!editing && session.exercises.isEmpty()) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -328,6 +335,13 @@ fun ActiveWorkoutScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = if (isRestTimerRunning) 84.dp else 28.dp)
                     ) {
+                        if (editing) {
+                            item {
+                                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                                    WorkoutMetadataFields(session, preferences, onUpdateMetadata)
+                                }
+                            }
+                        }
                         items(session.exercises, key = { it.localId }) { exState ->
                             ActiveExerciseBlock(
                                 state = exState,
@@ -350,7 +364,7 @@ fun ActiveWorkoutScreen(
                                 },
                                 onUpdateSet = { sId, transform -> onUpdateSet(exState.localId, sId, transform) },
                                 onDurationClick = { s -> activeDurationTarget = exState.localId to s },
-                                onToggleInlineTimer = { s -> onToggleInlineTimer(exState.localId, s.localId) },
+                                onToggleInlineTimer = if (editing) null else { s -> onToggleInlineTimer(exState.localId, s.localId) },
                                 onToggleSetCompleted = { s -> onToggleSetCompleted(exState.localId, s.localId) },
                                 onAddSet = { onAddSet(exState.localId) }
                             )
@@ -373,7 +387,7 @@ fun ActiveWorkoutScreen(
                                     Spacer(Modifier.width(8.dp))
                                     Text(stringResource(R.string.add_exercise), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                                 }
-                                Row(
+                                if (!editing) Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
@@ -592,7 +606,7 @@ fun ActiveWorkoutScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = pluralStringResource(
-                            R.plurals.unfinished_prompt,
+                            if (editing) R.plurals.unfinished_edit_prompt else R.plurals.unfinished_prompt,
                             unfinishedSetsCount, unfinishedSetsCount
                         ),
                         color = colors.textSecondary,
@@ -603,7 +617,7 @@ fun ActiveWorkoutScreen(
                     Button(
                         onClick = {
                             showUnfinishedSetsDialog = false
-                            onCompleteAllSetsAndFinish()
+                            onCompleteAllSetsAndSubmit()
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -620,7 +634,7 @@ fun ActiveWorkoutScreen(
                     Button(
                         onClick = {
                             showUnfinishedSetsDialog = false
-                            onDeleteUnfinishedSetsAndFinish()
+                            onDeleteUnfinishedSetsAndSubmit()
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -686,7 +700,7 @@ private fun ActiveExerciseBlock(
     onSetBadgeClick: (ActiveSetUiState) -> Unit,
     onUpdateSet: (String, (ActiveSetUiState) -> ActiveSetUiState) -> Unit,
     onDurationClick: (ActiveSetUiState) -> Unit,
-    onToggleInlineTimer: (ActiveSetUiState) -> Unit,
+    onToggleInlineTimer: ((ActiveSetUiState) -> Unit)?,
     onToggleSetCompleted: (ActiveSetUiState) -> Unit,
     onAddSet: () -> Unit
 ) {
@@ -925,7 +939,7 @@ private fun ActiveExerciseBlock(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        if (preferences.inlineTimerEnabled && !set.isCompleted) {
+                        if (onToggleInlineTimer != null && preferences.inlineTimerEnabled && !set.isCompleted) {
                             Icon(
                                 imageVector = if (set.isTimerRunning) Icons.Default.Pause else Icons.Default.PlayArrow,
                                 contentDescription = stringResource(R.string.inline_timer),
