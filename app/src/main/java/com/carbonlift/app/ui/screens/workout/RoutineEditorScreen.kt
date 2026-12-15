@@ -61,6 +61,7 @@ import com.carbonlift.app.ui.components.CompactNumericCell
 import com.carbonlift.app.ui.components.DurationPickerSheet
 import com.carbonlift.app.ui.components.ExerciseAvatar
 import com.carbonlift.app.ui.components.ExerciseOptionsSheet
+import com.carbonlift.app.ui.components.weightColumnLabel
 import com.carbonlift.app.ui.components.RestTimerPickerSheet
 import com.carbonlift.app.ui.components.SetTypeBadge
 import com.carbonlift.app.ui.components.SetTypeSelectorSheet
@@ -74,6 +75,7 @@ fun RoutineEditorScreen(
     onSave: () -> Unit,
     onUpdateDraft: ((RoutineDraftState) -> RoutineDraftState) -> Unit,
     onAddExercisesClick: () -> Unit,
+    onSetWeightPerSide: (Long, Boolean) -> Unit,
     onReplaceExerciseClick: (exerciseLocalId: String) -> Unit,
     onReorderClick: () -> Unit,
     onOpenExercise: (Long) -> Unit
@@ -81,7 +83,7 @@ fun RoutineEditorScreen(
     val colors = LocalCarbonLiftColors.current
     if (draft == null) return
 
-    var activeExerciseOptions by remember { mutableStateOf<RoutineExerciseDraft?>(null) }
+    var activeExerciseOptionsId by remember { mutableStateOf<String?>(null) }
     var activeSetTypeTarget by remember { mutableStateOf<Pair<String, RoutineSetDraft>?>(null) }
     var activeRestPickerEx by remember { mutableStateOf<RoutineExerciseDraft?>(null) }
     var activeDurationTarget by remember { mutableStateOf<Pair<String, RoutineSetDraft>?>(null) }
@@ -198,7 +200,7 @@ fun RoutineEditorScreen(
                         exDraft = exDraft,
                         preferences = preferences,
                         onOpenExercise = { onOpenExercise(exDraft.exercise.id) },
-                        onMoreClick = { activeExerciseOptions = exDraft },
+                        onMoreClick = { activeExerciseOptionsId = exDraft.localId },
                         onRestClick = { activeRestPickerEx = exDraft },
                         onNoteToggle = {
                             onUpdateDraft { d ->
@@ -278,8 +280,10 @@ fun RoutineEditorScreen(
     }
 
     // Exercise 3-dot Menu (Reorder, Replace, Remove)
-    activeExerciseOptions?.let { ex ->
+    draft.exercises.firstOrNull { it.localId == activeExerciseOptionsId }?.let { ex ->
         ExerciseOptionsSheet(
+            exercise = ex.exercise,
+            onSetWeightPerSide = onSetWeightPerSide,
             onReorder = onReorderClick,
             onReplace = { onReplaceExerciseClick(ex.localId) },
             onRemove = {
@@ -287,7 +291,7 @@ fun RoutineEditorScreen(
                     d.copy(exercises = d.exercises.filterNot { it.localId == ex.localId })
                 }
             },
-            onDismiss = { activeExerciseOptions = null }
+            onDismiss = { activeExerciseOptionsId = null }
         )
     }
 
@@ -486,7 +490,7 @@ private fun RoutineExerciseEditorBlock(
             )
             if (type.hasWeight) {
                 Text(
-                    text = "${type.weightPrefix}${preferences.weightUnit.label.uppercase()}",
+                    text = weightColumnLabel(exDraft.exercise, preferences.weightUnit.label),
                     color = colors.textTertiary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,

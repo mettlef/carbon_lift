@@ -66,6 +66,7 @@ import com.carbonlift.app.ui.components.EquipmentChipBadge
 import com.carbonlift.app.ui.components.LineChartPoint
 import com.carbonlift.app.ui.components.MuscleBodyPair
 import com.carbonlift.app.ui.components.SheetMenuCard
+import com.carbonlift.app.ui.components.WeightPerSideRow
 import com.carbonlift.app.ui.components.SheetMenuItem
 import com.carbonlift.app.ui.components.SmoothLineChart
 import com.carbonlift.app.ui.components.rememberGifImageLoader
@@ -100,11 +101,11 @@ internal data class ChartSessionEntry(
 
 internal fun buildChartSessionEntries(
     sessions: List<Pair<WorkoutWithExercises, List<com.carbonlift.app.data.model.WorkoutSet>>>,
-    exerciseType: ExerciseType,
+    exercise: Exercise,
     metric: SummaryMetric,
     preferences: UserPreferences
 ): List<ChartSessionEntry> = sessions.mapNotNull { (workout, sets) ->
-    val v = computeSessionMetricValue(exerciseType, metric, sets, preferences)
+    val v = computeSessionMetricValue(exercise, metric, sets, preferences, workout.bodyWeightKg)
     v?.let {
         ChartSessionEntry(
             workoutId = workout.id,
@@ -129,6 +130,7 @@ fun ExerciseSummaryScreen(
     preferences: UserPreferences,
     onBack: () -> Unit,
     onOpenWorkoutDetail: (Long) -> Unit = {},
+    onSetWeightPerSide: (Long, Boolean) -> Unit,
     onEditCustomExercise: (Long) -> Unit,
     onDeleteCustomExercise: (Long) -> Unit
 ) {
@@ -148,7 +150,12 @@ fun ExerciseSummaryScreen(
         return
     }
 
-    val metricsForType = remember(exercise.exerciseType) { metricsForExerciseType(exercise.exerciseType) }
+    val metricsForType = remember(exercise) {
+        val metrics = metricsForExerciseType(exercise.exerciseType)
+        if (exercise.bodyWeightPercent > 0 && SummaryMetric.TOTAL_VOLUME !in metrics) {
+            metrics + SummaryMetric.TOTAL_VOLUME
+        } else metrics
+    }
     var selectedMetric by remember(exercise.exerciseType) { mutableStateOf(metricsForType.first()) }
     var selectedRange by remember { mutableStateOf(SummaryRange.THREE_MONTHS) }
     var showRangeDropdown by remember { mutableStateOf(false) }
@@ -175,8 +182,8 @@ fun ExerciseSummaryScreen(
         allSessions.filter { (w, _) -> w.startedAtMillis >= cutoffMillis }
     }
 
-    val chartEntries = remember(filteredSessions, selectedMetric, preferences) {
-        buildChartSessionEntries(filteredSessions, exercise.exerciseType, selectedMetric, preferences)
+    val chartEntries = remember(filteredSessions, exercise, selectedMetric, preferences) {
+        buildChartSessionEntries(filteredSessions, exercise, selectedMetric, preferences)
     }
     val chartPoints = remember(chartEntries) { chartEntries.map { it.point } }
 
@@ -282,9 +289,22 @@ fun ExerciseSummaryScreen(
                         color = colors.textTertiary,
                         fontSize = 12.sp
                     )
+                    if (exercise.bodyWeightPercent > 0) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            if (exercise.exerciseType == ExerciseType.ASSISTED_BODYWEIGHT) {
+                                stringResource(R.string.assisted_body_weight_hint, exercise.bodyWeightPercent)
+                            } else {
+                                stringResource(R.string.body_weight_volume_hint, exercise.bodyWeightPercent)
+                            },
+                            color = colors.textSecondary, fontSize = 13.sp, lineHeight = 18.sp
+                        )
+                    }
                 }
                 HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
             }
+
+            item { WeightPerSideRow(exercise, onSetWeightPerSide) }
 
             // Chart Section
             item {
@@ -391,8 +411,8 @@ fun ExerciseSummaryScreen(
 
             // Personal Records Section (Page 36)
             item {
-                val prRows = remember(allSessions, exercise.exerciseType, preferences) {
-                    computePersonalRecordRows(context, exercise.exerciseType, allSessions, preferences)
+                val prRows = remember(allSessions, exercise, preferences) {
+                    computePersonalRecordRows(context, exercise, allSessions, preferences)
                 }
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -541,10 +561,11 @@ private fun metricsForExerciseType(type: ExerciseType): List<SummaryMetric> = wh
 }
 
 private fun computeSessionMetricValue(
-    type: ExerciseType,
+    exercise: Exercise,
     metric: SummaryMetric,
     sets: List<com.carbonlift.app.data.model.WorkoutSet>,
-    prefs: UserPreferences
+    prefs: UserPreferences,
+    bodyWeightKg: Double?
 ): Float? {
     if (sets.isEmpty()) return null
     return when (metric) {
@@ -553,9 +574,9 @@ private fun computeSessionMetricValue(
         SummaryMetric.ONE_REP_MAX -> sets.maxOfOrNull {
             UnitFormatter.calculateEpley1Rm(it.weightKg ?: 0.0, it.reps ?: 0)
         }?.let { UnitFormatter.kgToDisplay(it, prefs.weightUnit).toFloat() }
-        SummaryMetric.BEST_SET_VOLUME -> sets.maxOfOrNull { (it.weightKg ?: 0.0) * (it.reps ?: 0) }
+        SummaryMetric.BEST_SET_VOLUME -> sets.maxOfOrNull(exercise::loggedSetVolumeKg)
             ?.let { UnitFormatter.kgToDisplay(it, prefs.weightUnit).toFloat() }
-        SummaryMetric.TOTAL_VOLUME -> sets.sumOf { UnitFormatter.calculateSetVolumeKg(type, it) }
+        SummaryMetric.TOTAL_VOLUME -> sets.sumOf { exercise.setVolumeKg(it, bodyWeightKg) }
             .let { UnitFormatter.kgToDisplay(it, prefs.weightUnit).toFloat() }
         SummaryMetric.MAX_REPS -> sets.maxOfOrNull { it.reps ?: 0 }?.toFloat()
         SummaryMetric.TOTAL_REPS -> sets.sumOf { it.reps ?: 0 }.toFloat()
@@ -570,7 +591,7 @@ private fun computeSessionMetricValue(
             val t = (s.durationSeconds ?: 0) / 60.0
             if (d > 0 && t > 0) (t / d).toFloat() else null
         }.minOrNull()
-        SummaryMetric.BEST_WORK -> when (type) {
+        SummaryMetric.BEST_WORK -> when (exercise.exerciseType) {
             ExerciseType.DURATION_AND_WEIGHT -> sets.maxOfOrNull {
                 UnitFormatter.kgToDisplay(it.weightKg ?: 0.0, prefs.weightUnit) * ((it.durationSeconds ?: 0) / 60.0)
             }?.toFloat()
@@ -615,25 +636,26 @@ private fun formatMetricShortAxis(metric: SummaryMetric, value: Float, prefs: Us
 
 private fun computePersonalRecordRows(
     context: android.content.Context,
-    type: ExerciseType,
+    exercise: Exercise,
     sessions: List<Pair<WorkoutWithExercises, List<com.carbonlift.app.data.model.WorkoutSet>>>,
     prefs: UserPreferences
 ): List<Pair<String, String>> {
     val allSets = sessions.flatMap { it.second }
     if (allSets.isEmpty()) return listOf(context.getString(R.string.no_records_yet) to "-")
-    return when (type) {
+    return when (exercise.exerciseType) {
         ExerciseType.WEIGHT_AND_REPS, ExerciseType.WEIGHTED_BODYWEIGHT -> {
             val heaviest = allSets.maxOfOrNull { it.weightKg ?: 0.0 } ?: 0.0
             val best1Rm = allSets.maxOfOrNull { UnitFormatter.calculateEpley1Rm(it.weightKg ?: 0.0, it.reps ?: 0) } ?: 0.0
-            val bestSet = allSets.maxByOrNull { (it.weightKg ?: 0.0) * (it.reps ?: 0) }
-            val bestSessionVol = sessions.maxOfOrNull { (_, s) ->
-                s.sumOf { (it.weightKg ?: 0.0) * (it.reps ?: 0) }
+            val bestSet = allSets.maxByOrNull(exercise::loggedSetVolumeKg)
+            val bestSessionVol = sessions.maxOfOrNull { (workout, s) ->
+                s.sumOf { exercise.setVolumeKg(it, workout.bodyWeightKg) }
             } ?: 0.0
             listOf(
                 context.getString(R.string.heaviest_weight) to UnitFormatter.formatWeight(heaviest, prefs.weightUnit),
                 context.getString(R.string.best_1rm) to UnitFormatter.formatWeight(best1Rm, prefs.weightUnit),
                 context.getString(R.string.best_set_volume) to (bestSet?.let {
-                    "${UnitFormatter.formatWeight(it.weightKg ?: 0.0, prefs.weightUnit)} × ${it.reps ?: 0}"
+                    val load = "${UnitFormatter.formatWeight(it.weightKg ?: 0.0, prefs.weightUnit)} × ${it.reps ?: 0}"
+                    if (exercise.weightPerSide) "2 × $load" else load
                 } ?: "-"),
                 context.getString(R.string.best_session_volume) to UnitFormatter.formatVolume(bestSessionVol, prefs.weightUnit)
             )

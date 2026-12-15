@@ -498,6 +498,7 @@ private fun CarbonLiftRoot(
 
                 composable("routine_editor") {
                     RoutineEditorScreen(
+                        onSetWeightPerSide = vm::setWeightPerSide,
                         draft = routineDraft,
                         preferences = prefs,
                         onCancel = {
@@ -664,6 +665,7 @@ private fun CarbonLiftRoot(
                     val exId = entry.arguments?.getLong("exerciseId") ?: 0L
                     val exercise by vm.observeExercise(exId).collectAsState(initial = null)
                     ExerciseSummaryScreen(
+                        onSetWeightPerSide = vm::setWeightPerSide,
                         exercise = exercise,
                         workouts = workouts,
                         preferences = prefs,
@@ -933,6 +935,7 @@ private fun WorkoutDestination(
     }
 
     WorkoutEditorScreen(
+        onSetWeightPerSide = vm::setWeightPerSide,
         session = session,
         preferences = prefs,
         restTimerTargetSeconds = vm.restTimerTargetSeconds.collectAsState().value,

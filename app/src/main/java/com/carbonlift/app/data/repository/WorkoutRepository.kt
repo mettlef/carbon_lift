@@ -32,7 +32,9 @@ import com.carbonlift.app.data.model.UnitFormatter
 import com.carbonlift.app.data.model.WorkoutExerciseItem
 import com.carbonlift.app.data.model.WorkoutSet
 import com.carbonlift.app.data.model.WorkoutWithExercises
+import com.carbonlift.app.data.model.bodyWeightAt
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -47,7 +49,8 @@ data class BackupPayload(
     val folders: List<RoutineFolder> = emptyList(),
     val routines: List<RoutineWithExercises> = emptyList(),
     val workouts: List<WorkoutWithExercises> = emptyList(),
-    val measurements: List<BodyMeasurement> = emptyList()
+    val measurements: List<BodyMeasurement> = emptyList(),
+    val perSideBuiltIns: List<String> = emptyList()
 )
 
 data class PreviousExerciseLookup(
@@ -115,16 +118,26 @@ class WorkoutRepository(
     fun observeRoutine(id: Long): Flow<RoutineWithExercises?> =
         routineDao.observeRoutineById(id).map { it?.toDomain() }
 
-    val workoutsFlow: Flow<List<WorkoutWithExercises>> =
-        workoutDao.observeAllWorkouts().map { list -> list.map { it.toDomain() } }
-
-    fun observeWorkout(id: Long): Flow<WorkoutWithExercises?> =
-        workoutDao.observeWorkoutById(id).map { it?.toDomain() }
-
     val measurementsFlow: Flow<List<BodyMeasurement>> =
         measurementDao.observeAll().map { list -> list.map { it.toDomain() } }
 
+    val workoutsFlow: Flow<List<WorkoutWithExercises>> =
+        combine(workoutDao.observeAllWorkouts(), measurementsFlow) { list, measurements ->
+            list.map { it.toDomain(measurements) }
+        }
+
+    fun observeWorkout(id: Long): Flow<WorkoutWithExercises?> =
+        combine(workoutDao.observeWorkoutById(id), measurementsFlow) { workout, measurements ->
+            workout?.toDomain(measurements)
+        }
+
     // --- Exercises ---
+
+    val weightPerSideIds = exerciseDao.observeWeightPerSideIds().map { it.toSet() }
+
+    suspend fun setWeightPerSide(exerciseId: Long, enabled: Boolean) {
+        exerciseDao.setWeightPerSide(exerciseId, enabled)
+    }
 
     suspend fun saveCustomExercise(
         id: Long = 0L,
@@ -148,6 +161,7 @@ class WorkoutRepository(
             imageUri = imageUri,
             lastWorkoutNote = existing?.lastWorkoutNote ?: "",
             lastUsedAt = existing?.lastUsedAt ?: 0L,
+            weightPerSide = existing?.weightPerSide ?: false,
             isDeleted = false
         )
         // Use UPDATE when editing so REPLACE doesn't DELETE+INSERT and cascade-wipe historical workouts
@@ -439,13 +453,14 @@ class WorkoutRepository(
     // --- Export / Import ---
 
     suspend fun exportBackupJson(): String {
-        val exercises = exerciseDao.getAllOnce().filter { it.isCustom }.map { it.toDomain() }
+        val exercises = exerciseDao.getAllOnce()
         val folders = routineDao.getFoldersOnce().map { it.toDomain() }
         val routines = routineDao.getRoutinesOnce().map { it.toDomain() }
         val workouts = workoutDao.getAllWorkoutsOnce().map { it.toDomain() }
         val measurements = measurementDao.getAllOnce().map { it.toDomain() }
         val payload = BackupPayload(
-            customExercises = exercises,
+            customExercises = exercises.filter { it.isCustom }.map { it.toDomain() },
+            perSideBuiltIns = exercises.filter { !it.isCustom && it.weightPerSide }.map { it.name },
             folders = folders,
             routines = routines,
             workouts = workouts,
@@ -465,6 +480,12 @@ class WorkoutRepository(
             val allExistingExercises = exerciseDao.getAllOnce()
             val exerciseIdMap = mutableMapOf<Long, Long>()
 
+            for (ex in allExistingExercises) {
+                if (!ex.isCustom && ex.name in payload.perSideBuiltIns) {
+                    exerciseDao.setWeightPerSide(ex.id, true)
+                }
+            }
+
             // Match or insert custom exercises
             for (ex in payload.customExercises) {
                 val existing = allExistingExercises.find {
@@ -483,6 +504,7 @@ class WorkoutRepository(
                         lastUsedAt = ex.lastUsedAt
                     )
                 )
+                if (ex.weightPerSide) exerciseDao.setWeightPerSide(newId, true)
                 exerciseIdMap[ex.id] = newId
             }
 
@@ -794,7 +816,8 @@ class WorkoutRepository(
             imageUri = imageUri,
             lastWorkoutNote = lastWorkoutNote,
             lastUsedAt = lastUsedAt,
-            isDeleted = isDeleted
+            isDeleted = isDeleted,
+            weightPerSide = weightPerSide
         )
     }
 
@@ -866,7 +889,7 @@ class WorkoutRepository(
             sets = sets.sortedBy { it.sortOrder }.map { it.toDomain() }
         )
 
-    private fun WorkoutRelation.toDomain(): WorkoutWithExercises {
+    private fun WorkoutRelation.toDomain(measurements: List<BodyMeasurement> = emptyList()): WorkoutWithExercises {
         val media = runCatching {
             json.decodeFromString<List<String>>(workout.mediaUrisJson)
         }.getOrDefault(emptyList())
@@ -879,6 +902,7 @@ class WorkoutRepository(
             durationSeconds = workout.durationSeconds,
             description = workout.description,
             mediaUris = media,
+            bodyWeightKg = measurements.bodyWeightAt(workout.startedAtMillis),
             exercises = exercises.sortedBy { it.workoutExercise.sortOrder }.map { it.toDomain() }
         )
     }

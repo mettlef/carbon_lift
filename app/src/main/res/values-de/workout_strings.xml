@@ -526,4 +526,12 @@
     <string name="csv_invalid_start">Ungültige Startzeit „%1$s“ in Zeile %2$d.</string>
     <string name="file_read_error">Die Datei konnte nicht gelesen werden.</string>
     <string name="file_write_error">Die Datei konnte nicht gespeichert werden.</string>
+    <string name="weight_per_side">Gewicht pro Seite</string>
+    <string name="weight_per_side_hint">Erfasse beide Seiten als einen Satz. Für das Volumen zählt nur das eingetragene Gewicht doppelt, auch in früheren Workouts.</string>
+    <string name="weight_per_side_header">%1$s/SEITE</string>
+    <string name="body_weight_volume_hint">Für das Gesamtvolumen zählen geschätzt %1$d %% des zuletzt vor dem Workout erfassten Körpergewichts mit. Für Kraftrekorde zählen die eingegebenen Gewichte und Wiederholungen.</string>
+    <string name="body_weight_volume_estimate">Im Volumen enthalten sind ca. %1$s pro Wdh.</string>
+    <string name="body_weight_volume_missing">Kein früheres Körpergewicht erfasst. Das Volumen wird ohne Körpergewicht berechnet.</string>
+    <string name="assisted_body_weight_hint">Pro Wiederholung zählen %1$d %% des zuletzt vor dem Workout erfassten Körpergewichts abzüglich der eingetragenen Unterstützung.</string>
+    <string name="assisted_body_weight_volume">Pro Wdh. zählen %1$s abzüglich der Unterstützung.</string>
 </resources>

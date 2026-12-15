@@ -56,6 +56,7 @@ import com.carbonlift.app.data.model.localizedName
 import com.carbonlift.app.ui.savedMuscleCounts
 import com.carbonlift.app.ui.components.CarbonLiftModalSheet
 import com.carbonlift.app.ui.components.DateFormatters
+import com.carbonlift.app.ui.components.BodyWeightVolumeHint
 import com.carbonlift.app.ui.components.ExerciseAvatar
 import com.carbonlift.app.ui.components.SheetMenuCard
 import com.carbonlift.app.ui.components.SheetMenuItem
@@ -271,6 +272,7 @@ fun WorkoutDetailScreen(
             items(workout.exercises, key = { "${it.id}_${it.sortOrder}" }) { exItem ->
                 WorkoutDetailExerciseBlock(
                     item = exItem,
+                    bodyWeightKg = workout.bodyWeightKg,
                     preferences = preferences,
                     onOpenExercise = { onOpenExercise(exItem.exercise.id) }
                 )
@@ -329,6 +331,7 @@ fun WorkoutDetailScreen(
 
 @Composable
 private fun WorkoutDetailExerciseBlock(
+    bodyWeightKg: Double?,
     item: WorkoutExerciseItem,
     preferences: UserPreferences,
     onOpenExercise: () -> Unit
@@ -355,6 +358,8 @@ private fun WorkoutDetailExerciseBlock(
                 fontWeight = FontWeight.SemiBold
             )
         }
+
+        BodyWeightVolumeHint(item.exercise, bodyWeightKg, preferences.weightUnit)
 
         if (item.routineNoteSnapshot.isNotBlank()) {
             Text(

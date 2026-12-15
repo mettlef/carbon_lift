@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -45,6 +46,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -75,6 +78,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -92,6 +96,7 @@ import coil.imageLoader
 import com.carbonlift.app.R
 import com.carbonlift.app.data.model.Equipment
 import com.carbonlift.app.data.model.Exercise
+import com.carbonlift.app.data.model.ExerciseType
 import com.carbonlift.app.data.model.PrRecordDetail
 import com.carbonlift.app.data.model.SetType
 import com.carbonlift.app.data.model.UnitFormatter
@@ -470,11 +475,65 @@ fun SetTypeSelectorSheet(
     }
 }
 
-/**
- * Page 18 trimmed strictly to Reorder Exercises, Replace Exercise, Remove Exercise.
- */
+@Composable
+fun BodyWeightVolumeHint(exercise: Exercise, bodyWeightKg: Double?, unit: WeightUnit) {
+    if (exercise.bodyWeightPercent == 0) return
+    val text = if (bodyWeightKg == null) {
+        stringResource(R.string.body_weight_volume_missing)
+    } else {
+        val hint = if (exercise.exerciseType == ExerciseType.ASSISTED_BODYWEIGHT) {
+            R.string.assisted_body_weight_volume
+        } else {
+            R.string.body_weight_volume_estimate
+        }
+        stringResource(hint, UnitFormatter.formatVolume(exercise.estimatedLoadKg(bodyWeightKg), unit))
+    }
+    Text(
+        text, color = LocalCarbonLiftColors.current.textSecondary, fontSize = 13.sp,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+    )
+}
+
+@Composable
+fun WeightPerSideRow(exercise: Exercise, onSetWeightPerSide: (Long, Boolean) -> Unit) {
+    if (!exercise.supportsWeightPerSide) return
+    val colors = LocalCarbonLiftColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = exercise.weightPerSide, role = Role.Switch) {
+                onSetWeightPerSide(exercise.id, it)
+            }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(R.string.weight_per_side), color = colors.textPrimary, fontSize = 16.sp)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                stringResource(R.string.weight_per_side_hint),
+                color = colors.textSecondary, fontSize = 13.sp, lineHeight = 18.sp
+            )
+        }
+        Switch(
+            checked = exercise.weightPerSide,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(checkedTrackColor = colors.primaryBlue, checkedThumbColor = Color.White)
+        )
+    }
+    HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
+}
+
+@Composable
+fun weightColumnLabel(exercise: Exercise, unit: String): String {
+    val label = exercise.exerciseType.weightPrefix + unit.uppercase()
+    return if (exercise.weightPerSide) stringResource(R.string.weight_per_side_header, label) else label
+}
+
 @Composable
 fun ExerciseOptionsSheet(
+    exercise: Exercise,
+    onSetWeightPerSide: (Long, Boolean) -> Unit,
     onReorder: () -> Unit,
     onReplace: () -> Unit,
     onRemove: () -> Unit,
@@ -483,6 +542,7 @@ fun ExerciseOptionsSheet(
     val colors = LocalCarbonLiftColors.current
     CarbonLiftModalSheet(onDismiss = onDismiss) {
         SheetMenuCard {
+            WeightPerSideRow(exercise, onSetWeightPerSide)
             SheetMenuItem(
                 icon = Icons.Outlined.SwapVert,
                 label = stringResource(R.string.reorder_exercises),

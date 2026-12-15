@@ -17,6 +17,7 @@ import com.carbonlift.app.data.model.UserPreferences
 import com.carbonlift.app.data.model.WorkoutExerciseItem
 import com.carbonlift.app.data.model.WorkoutSet
 import com.carbonlift.app.data.model.WorkoutWithExercises
+import com.carbonlift.app.data.model.bodyWeightAt
 import com.carbonlift.app.data.model.toInputDoubleOrNull
 import com.carbonlift.app.data.repository.HistoricalPrMetrics
 import com.carbonlift.app.data.repository.MutablePrState
@@ -25,7 +26,9 @@ import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -51,10 +54,33 @@ class WorkoutEditor(
 ) {
     private val repository = app.workoutRepository
     internal val state = MutableStateFlow<ActiveWorkoutSession?>(null)
-    val session = state.asStateFlow()
+    val session = combine(state, repository.measurementsFlow) { draft, measurements ->
+        draft?.copy(bodyWeightKg = measurements.bodyWeightAt(draft.startedAtMillis))
+    }.stateIn(scope, SharingStarted.Eagerly, null)
     internal val prHistoryCache = mutableMapOf<Long, HistoricalPrMetrics>()
     private var original: WorkoutWithExercises? = null
     private var saving = false
+
+    init {
+        // Drafts hold exercise snapshots, including while the exercise page is open.
+        scope.launch {
+            repository.weightPerSideIds.collect { ids ->
+                state.update { session ->
+                    session ?: return@update null
+                    val changed = session.exercises.filter { it.exercise.weightPerSide != (it.exercise.id in ids) }
+                    if (changed.isEmpty()) return@update session
+                    var updated = session.exercises.map { ex ->
+                        if (ex in changed) ex.copy(exercise = ex.exercise.copy(weightPerSide = ex.exercise.id in ids))
+                        else ex
+                    }
+                    for (id in changed.map { it.exercise.id }.distinct()) {
+                        updated = recomputeExercisePrsInList(updated, id, preferences.value)
+                    }
+                    session.copy(exercises = updated)
+                }
+            }
+        }
+    }
 
     internal suspend fun load(workout: WorkoutWithExercises) {
         original = workout
@@ -421,7 +447,7 @@ class WorkoutEditor(
                     val before = state.toSnapshot()
                     val domainSet = s.toWorkoutSet(idx, prefs)
                     val badges = evaluateAndAdvancePrs(exState.exercise.exerciseType, domainSet, state)
-                    val details = buildPrRecordDetails(badges, exState.exercise.exerciseType, domainSet, before, state, prefs)
+                    val details = buildPrRecordDetails(badges, exState.exercise, domainSet, before, state, prefs)
                     s.copy(prBadges = badges, prDetails = details)
                 }
             }
@@ -431,7 +457,7 @@ class WorkoutEditor(
 
     private fun buildPrRecordDetails(
         badges: List<PrBadge>,
-        type: ExerciseType,
+        exercise: Exercise,
         set: WorkoutSet,
         history: HistoricalPrMetrics,
         afterState: MutablePrState,
@@ -441,6 +467,7 @@ class WorkoutEditor(
         val reps = set.reps ?: 0
         val dur = set.durationSeconds ?: 0
         val dist = set.distanceKm ?: 0.0
+        val type = exercise.exerciseType
         val weightPrefix = type.weightPrefix
         return badges.map { badge ->
             when (badge) {
@@ -462,8 +489,10 @@ class WorkoutEditor(
                     )
                 }
                 PrBadge.BEST_SET_VOLUME -> {
-                    val vol = wt * reps
-                    val delta = (vol - history.maxSetVolumeKg).takeIf { history.maxSetVolumeKg > 0 && it > 0 }
+                    // PR comparisons use the same raw loads for every session of an exercise.
+                    val vol = exercise.loggedSetVolumeKg(set)
+                    val previous = history.maxSetVolumeKg * exercise.volumeMultiplier
+                    val delta = (vol - previous).takeIf { previous > 0 && it > 0 }
                     PrRecordDetail(
                         badge = badge,
                         valueText = UnitFormatter.formatVolume(vol, prefs.weightUnit),
@@ -580,7 +609,8 @@ internal fun ActiveWorkoutSession.toSavedWorkout(
         durationSeconds = duration,
         description = description,
         mediaUris = mediaUris,
-        exercises = workoutExercises
+        exercises = workoutExercises,
+        bodyWeightKg = bodyWeightKg
     )
 }
 
@@ -607,7 +637,7 @@ private fun ActiveSetUiState.toWorkoutSet(sortOrder: Int, prefs: UserPreferences
 internal fun ActiveWorkoutSession.volumeKg(prefs: UserPreferences): Double =
     exercises.sumOf { ex ->
         ex.sets.sumOf { set ->
-            if (set.isCompleted) UnitFormatter.calculateSetVolumeKg(ex.exercise.exerciseType, set.toWorkoutSet(0, prefs))
+            if (set.isCompleted) ex.exercise.setVolumeKg(set.toWorkoutSet(0, prefs), bodyWeightKg)
             else 0.0
         }
     }

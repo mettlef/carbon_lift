@@ -86,8 +86,10 @@ import com.carbonlift.app.data.model.toInputDoubleOrNull
 import com.carbonlift.app.ui.volumeKg
 import com.carbonlift.app.ui.components.CompactNumericCell
 import com.carbonlift.app.ui.components.DurationPickerSheet
+import com.carbonlift.app.ui.components.BodyWeightVolumeHint
 import com.carbonlift.app.ui.components.ExerciseAvatar
 import com.carbonlift.app.ui.components.ExerciseOptionsSheet
+import com.carbonlift.app.ui.components.weightColumnLabel
 import com.carbonlift.app.ui.components.NewRecordBottomSheet
 import com.carbonlift.app.ui.components.PlateCalculatorDialog
 import com.carbonlift.app.ui.components.RestTimerPickerSheet
@@ -113,6 +115,7 @@ internal fun WorkoutEditorScreen(
     onOpenWorkoutSettings: () -> Unit,
     onDiscardWorkout: () -> Unit,
     onAddExerciseClick: () -> Unit,
+    onSetWeightPerSide: (Long, Boolean) -> Unit,
     onReplaceExerciseClick: (exerciseLocalId: String) -> Unit,
     onRemoveExercise: (exerciseLocalId: String) -> Unit,
     onReorderClick: () -> Unit,
@@ -144,7 +147,7 @@ internal fun WorkoutEditorScreen(
 
     var showDiscardConfirm by remember { mutableStateOf(false) }
     var showUnfinishedSetsDialog by remember { mutableStateOf(false) }
-    var activeExerciseMenu by remember { mutableStateOf<ActiveExerciseUiState?>(null) }
+    var activeExerciseMenuId by remember { mutableStateOf<String?>(null) }
     var activeSetTypeTarget by remember { mutableStateOf<Pair<String, ActiveSetUiState>?>(null) }
     var activePrSheet by remember { mutableStateOf<Pair<String, List<PrRecordDetail>>?>(null) }
     var activeRestPicker by remember { mutableStateOf<ActiveExerciseUiState?>(null) }
@@ -329,9 +332,10 @@ internal fun WorkoutEditorScreen(
                         items(session.exercises, key = { it.localId }) { exState ->
                             ActiveExerciseBlock(
                                 state = exState,
+                                bodyWeightKg = session.bodyWeightKg,
                                 preferences = preferences,
                                 onOpenSummary = { onOpenExerciseSummary(exState.exercise.id) },
-                                onMoreClick = { activeExerciseMenu = exState },
+                                onMoreClick = { activeExerciseMenuId = exState.localId },
                                 onRestClick = { activeRestPicker = exState },
                                 onNoteToggle = { onToggleNote(exState.localId) },
                                 onWorkoutNoteChange = { onUpdateWorkoutNote(exState.localId, it) },
@@ -524,12 +528,14 @@ internal fun WorkoutEditorScreen(
         )
     }
 
-    activeExerciseMenu?.let { ex ->
+    session.exercises.firstOrNull { it.localId == activeExerciseMenuId }?.let { ex ->
         ExerciseOptionsSheet(
+            exercise = ex.exercise,
+            onSetWeightPerSide = onSetWeightPerSide,
             onReorder = onReorderClick,
             onReplace = { onReplaceExerciseClick(ex.localId) },
             onRemove = { onRemoveExercise(ex.localId) },
-            onDismiss = { activeExerciseMenu = null }
+            onDismiss = { activeExerciseMenuId = null }
         )
     }
 
@@ -673,6 +679,7 @@ internal fun WorkoutEditorScreen(
 
 @Composable
 private fun ActiveExerciseBlock(
+    bodyWeightKg: Double?,
     state: ActiveExerciseUiState,
     preferences: UserPreferences,
     onOpenSummary: () -> Unit,
@@ -767,6 +774,8 @@ private fun ActiveExerciseBlock(
             }
         }
 
+        BodyWeightVolumeHint(state.exercise, bodyWeightKg, preferences.weightUnit)
+
         // Dual Notes
         if (state.routineNote.isNotBlank() || state.showWorkoutNoteField || state.workoutNote.isNotBlank()) {
             Row(
@@ -828,7 +837,7 @@ private fun ActiveExerciseBlock(
             Text(stringResource(R.string.set_header), color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(38.dp), textAlign = TextAlign.Center)
             Text(stringResource(R.string.previous_header), color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1.1f), textAlign = TextAlign.Center)
             if (type.hasWeight) {
-                Text("${type.weightPrefix}${preferences.weightUnit.label.uppercase()}", color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(0.9f), textAlign = TextAlign.Center)
+                Text(weightColumnLabel(state.exercise, preferences.weightUnit.label), color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(0.9f), textAlign = TextAlign.Center)
             }
             if (type.hasReps) {
                 Text(stringResource(R.string.reps_header), color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(0.85f), textAlign = TextAlign.Center)

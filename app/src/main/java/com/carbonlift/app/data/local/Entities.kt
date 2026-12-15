@@ -1,5 +1,6 @@
 package com.carbonlift.app.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -21,7 +22,8 @@ data class ExerciseEntity(
     val imageUri: String? = null,
     val lastWorkoutNote: String = "",
     val lastUsedAt: Long = 0L,
-    val isDeleted: Boolean = false
+    val isDeleted: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val weightPerSide: Boolean = false
 )
 
 @Entity(tableName = "routine_folders")

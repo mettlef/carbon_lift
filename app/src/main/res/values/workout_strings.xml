@@ -523,4 +523,12 @@
     <string name="csv_invalid_start">Invalid start time “%1$s” on row %2$d.</string>
     <string name="file_read_error">Could not read the file.</string>
     <string name="file_write_error">Could not save the file.</string>
+    <string name="weight_per_side">Weight per side</string>
+    <string name="weight_per_side_hint">Log both sides as one set. Only the weight you enter counts twice toward volume, even in past workouts.</string>
+    <string name="weight_per_side_header">%1$s/SIDE</string>
+    <string name="body_weight_volume_hint">Total volume includes an estimated %1$d%% of your last recorded body weight before each workout. Strength records use logged weights and reps.</string>
+    <string name="body_weight_volume_estimate">Volume includes about %1$s per rep.</string>
+    <string name="body_weight_volume_missing">No earlier weigh-in. Volume excludes body weight.</string>
+    <string name="assisted_body_weight_hint">Each rep counts %1$d%% of your last recorded body weight at the start of the workout, minus the assistance you log.</string>
+    <string name="assisted_body_weight_volume">Each rep counts %1$s minus assistance.</string>
 </resources>

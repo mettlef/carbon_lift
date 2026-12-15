@@ -505,6 +505,18 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
         onDone(savedId)
     }
 
+    fun setWeightPerSide(exerciseId: Long, enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setWeightPerSide(exerciseId, enabled)
+            _routineDraft.update { draft ->
+                draft?.copy(exercises = draft.exercises.map { ex ->
+                    if (ex.exercise.id == exerciseId) ex.copy(exercise = ex.exercise.copy(weightPerSide = enabled))
+                    else ex
+                })
+            }
+        }
+    }
+
     fun saveCustomExercise(
         id: Long = 0L,
         name: String,

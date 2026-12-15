@@ -1,6 +1,9 @@
 package com.carbonlift.app
 
+import com.carbonlift.app.data.model.Equipment
+import com.carbonlift.app.data.model.Exercise
 import com.carbonlift.app.data.model.ExerciseType
+import com.carbonlift.app.data.model.MuscleGroup
 import com.carbonlift.app.data.model.UserPreferences
 import com.carbonlift.app.data.model.WorkoutSet
 import com.carbonlift.app.data.model.WorkoutWithExercises
@@ -14,6 +17,28 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 
 class ExerciseSummaryTest {
+
+    private val fly = Exercise(
+        name = "Cable Standing Fly", equipment = Equipment.CABLE_MACHINE,
+        primaryMuscle = MuscleGroup.CHEST, exerciseType = ExerciseType.WEIGHT_AND_REPS
+    )
+
+    @Test
+    fun perSideChartsScaleVolumesOnly() {
+        val workout = WorkoutWithExercises(name = "Upper", startedAtMillis = 0, endedAtMillis = 0, durationSeconds = 0)
+        val sets = listOf(12, 12, 12, 10).mapIndexed { index, reps ->
+            WorkoutSet(sortOrder = index, weightKg = 10.0, reps = reps)
+        }
+        fun point(metric: SummaryMetric, enabled: Boolean) = buildChartSessionEntries(
+            listOf(workout to sets), fly.copy(weightPerSide = enabled), metric, UserPreferences()
+        ).single().point.value
+
+        assertEquals(460f, point(SummaryMetric.TOTAL_VOLUME, false), 0.001f)
+        assertEquals(920f, point(SummaryMetric.TOTAL_VOLUME, true), 0.001f)
+        assertEquals(240f, point(SummaryMetric.BEST_SET_VOLUME, true), 0.001f)
+        assertEquals(10f, point(SummaryMetric.HEAVIEST_WEIGHT, true), 0.001f)
+        assertEquals(point(SummaryMetric.ONE_REP_MAX, false), point(SummaryMetric.ONE_REP_MAX, true), 0.001f)
+    }
 
     @Test
     fun buildAndResolveChartEntries_distinguishesMultipleWorkoutsOnSameDate() {
@@ -36,7 +61,7 @@ class ExerciseSummaryTest {
 
         val entries = buildChartSessionEntries(
             sessions = sessions,
-            exerciseType = ExerciseType.BODYWEIGHT_REPS,
+            exercise = fly.copy(exerciseType = ExerciseType.BODYWEIGHT_REPS),
             metric = SummaryMetric.MAX_REPS,
             preferences = UserPreferences()
         )

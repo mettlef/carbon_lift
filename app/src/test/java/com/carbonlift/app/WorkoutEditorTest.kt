@@ -13,6 +13,7 @@ import com.carbonlift.app.data.model.WeightUnit
 import com.carbonlift.app.data.model.WorkoutSet
 import com.carbonlift.app.data.model.WorkoutWithExercises
 import com.carbonlift.app.ui.toSavedWorkout
+import com.carbonlift.app.ui.volumeKg
 import com.carbonlift.app.ui.withPrefilledInputs
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -29,6 +30,34 @@ class WorkoutEditorTest {
         startedAtMillis = original.startedAtMillis, elapsedSeconds = original.durationSeconds,
         mediaUris = original.mediaUris
     )
+
+    @Test
+    fun perSideLegExerciseDoublesOnlyItsVolumeAndPreservesLoggedSets() {
+        val prefs = UserPreferences()
+        val exercise = Exercise(
+            id = 1, name = "Single leg press", equipment = Equipment.MACHINE,
+            primaryMuscle = MuscleGroup.QUADRICEPS, exerciseType = ExerciseType.WEIGHT_AND_REPS,
+            weightPerSide = true
+        )
+        val set = ActiveSetUiState(localId = "1", weightInput = "10", repsInput = "12", isCompleted = true)
+        val single = ActiveExerciseUiState(
+            localId = "one", exercise = exercise,
+            sets = listOf(set, set.copy(localId = "2", isCompleted = false))
+        )
+        val both = single.copy(localId = "both", exercise = exercise.copy(id = 2, name = "Leg press", weightPerSide = false))
+        val session = draft.copy(exercises = listOf(single, both))
+        val saved = session.toSavedWorkout(prefs, "Workout", original)
+
+        assertEquals(360.0, session.volumeKg(prefs), 0.001)
+        assertEquals(360.0, saved.totalVolumeKg, 0.001)
+        assertEquals(24, saved.totalReps)
+        assertEquals(2, saved.totalCompletedSets)
+        assertEquals(10.0, saved.exercises.first().sets.first().weightKg!!, 0.001)
+        val reverted = saved.copy(exercises = saved.exercises.map {
+            it.copy(exercise = it.exercise.copy(weightPerSide = false))
+        })
+        assertEquals(240.0, reverted.totalVolumeKg, 0.001)
+    }
 
     @Test
     fun metadataEditsKeepTheExistingRecordAndExactTimes() {

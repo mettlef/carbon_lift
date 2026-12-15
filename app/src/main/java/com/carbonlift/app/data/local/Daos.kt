@@ -78,6 +78,12 @@ interface ExerciseDao {
     @Update
     suspend fun updateAll(exercises: List<ExerciseEntity>)
 
+    @Query("UPDATE exercises SET weightPerSide = :enabled WHERE id = :exerciseId")
+    suspend fun setWeightPerSide(exerciseId: Long, enabled: Boolean)
+
+    @Query("SELECT id FROM exercises WHERE weightPerSide = 1")
+    fun observeWeightPerSideIds(): Flow<List<Long>>
+
     @Query("UPDATE exercises SET lastUsedAt = :timestamp, lastWorkoutNote = :note WHERE id = :exerciseId")
     suspend fun updateUsageAndNote(exerciseId: Long, timestamp: Long, note: String)
 

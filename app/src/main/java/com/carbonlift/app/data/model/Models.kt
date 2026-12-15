@@ -3,8 +3,10 @@ package com.carbonlift.app.data.model
 import androidx.annotation.StringRes
 import com.carbonlift.app.R
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import java.time.DayOfWeek
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Serializable
@@ -19,8 +21,34 @@ data class Exercise(
     val imageUri: String? = null,
     val lastWorkoutNote: String = "",
     val lastUsedAt: Long = 0L,
-    val isDeleted: Boolean = false
-)
+    val isDeleted: Boolean = false,
+    val weightPerSide: Boolean = false
+) {
+    val supportsWeightPerSide: Boolean
+        get() = exerciseType == ExerciseType.WEIGHT_AND_REPS || exerciseType == ExerciseType.WEIGHTED_BODYWEIGHT
+
+    val volumeMultiplier: Int
+        get() = if (supportsWeightPerSide && weightPerSide) 2 else 1
+
+    val bodyWeightPercent: Int
+        get() = if (isCustom) 0 else bodyWeightPercentByName[name] ?: 0
+
+    fun estimatedLoadKg(bodyWeightKg: Double?): Double =
+        (bodyWeightKg ?: 0.0) * bodyWeightPercent / 100.0
+
+    // Keep strength records comparable when a new weigh-in changes the estimate.
+    fun loggedSetVolumeKg(set: WorkoutSet): Double =
+        UnitFormatter.calculateSetVolumeKg(exerciseType, set) * volumeMultiplier
+
+    fun setVolumeKg(set: WorkoutSet, bodyWeightKg: Double?): Double {
+        val logged = loggedSetVolumeKg(set)
+        if (bodyWeightKg == null || bodyWeightPercent == 0) return logged
+        // The editor displays a minus prefix. Imports may already contain a signed assistance value.
+        val assistance = if (exerciseType == ExerciseType.ASSISTED_BODYWEIGHT) abs(set.weightKg ?: 0.0) else 0.0
+        val bodyLoad = (estimatedLoadKg(bodyWeightKg) - assistance).coerceAtLeast(0.0)
+        return logged + bodyLoad * (set.reps ?: 0)
+    }
+}
 
 @Serializable
 data class RoutineFolder(
@@ -112,7 +140,8 @@ data class WorkoutWithExercises(
     val durationSeconds: Int,
     val description: String = "",
     val mediaUris: List<String> = emptyList(),
-    val exercises: List<WorkoutExerciseItem> = emptyList()
+    val exercises: List<WorkoutExerciseItem> = emptyList(),
+    @Transient val bodyWeightKg: Double? = null
 ) {
     val totalCompletedSets: Int
         get() = exercises.sumOf { ex -> ex.sets.count { it.isCompleted } }
@@ -120,7 +149,7 @@ data class WorkoutWithExercises(
     val totalVolumeKg: Double
         get() = exercises.sumOf { ex ->
             ex.sets.filter { it.isCompleted }.sumOf { set ->
-                UnitFormatter.calculateSetVolumeKg(ex.exercise.exerciseType, set)
+                ex.exercise.setVolumeKg(set, bodyWeightKg)
             }
         }
 
@@ -158,6 +187,13 @@ data class BodyMeasurement(
     val leftCalfCm: Double? = null,
     val rightCalfCm: Double? = null
 )
+
+/** Ignore partial measurements and never use a future weigh-in for a past workout. */
+fun List<BodyMeasurement>.bodyWeightAt(startedAtMillis: Long): Double? =
+    asSequence()
+        .filter { it.recordedAtMillis <= startedAtMillis && it.bodyWeightKg?.run { isFinite() && this > 0.0 } == true }
+        .maxWithOrNull(compareBy<BodyMeasurement> { it.recordedAtMillis }.thenBy { it.id })
+        ?.bodyWeightKg
 
 enum class MeasurementField(
     @StringRes val labelRes: Int,
@@ -258,7 +294,8 @@ data class ActiveWorkoutSession(
     val elapsedSeconds: Int = 0,
     val exercises: List<ActiveExerciseUiState> = emptyList(),
     val mediaUris: List<String> = emptyList(),
-    val description: String = ""
+    val description: String = "",
+    val bodyWeightKg: Double? = null
 )
 
 object UnitFormatter {
