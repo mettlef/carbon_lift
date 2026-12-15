@@ -38,12 +38,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.Exercise
+import com.carbonlift.app.data.model.localizedName
 import com.carbonlift.app.ui.components.ExerciseAvatar
 import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
 import kotlin.math.roundToInt
@@ -84,10 +87,10 @@ fun ReorderExercisesScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
             }
             Text(
-                text = "Reorder",
+                text = stringResource(R.string.reorder),
                 color = colors.textPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold
@@ -117,7 +120,7 @@ fun ReorderExercisesScreen(
                     }) {
                         Icon(
                             imageVector = Icons.Default.RemoveCircle,
-                            contentDescription = "Remove",
+                            contentDescription = stringResource(R.string.remove),
                             tint = colors.destructiveRed,
                             modifier = Modifier.size(22.dp)
                         )
@@ -125,7 +128,7 @@ fun ReorderExercisesScreen(
                     ExerciseAvatar(exercise = row.exercise, size = 40.dp)
                     Spacer(Modifier.width(14.dp))
                     Text(
-                        text = row.exercise.name,
+                        text = row.exercise.localizedName,
                         color = colors.textPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
@@ -176,7 +179,7 @@ fun ReorderExercisesScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.DragHandle,
-                            contentDescription = "Drag to reorder",
+                            contentDescription = stringResource(R.string.drag_to_reorder),
                             tint = colors.textSecondary
                         )
                     }
@@ -197,7 +200,7 @@ fun ReorderExercisesScreen(
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue)
             ) {
-                Text("Done", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.done), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

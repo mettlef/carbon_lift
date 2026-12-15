@@ -14,6 +14,10 @@ import java.util.Locale
 
 class CalendarWidgetTest {
 
+    private val mondayFirstHeaders = DayOfWeek.values().map {
+        it.getDisplayName(TextStyle.NARROW, Locale.getDefault())
+    }
+
     @Test
     fun buildMonthGridModel_december2026MondayStart_hasFiveRowsAndCorrectOffset() {
         val month = YearMonth.of(2026, 12)
@@ -33,7 +37,7 @@ class CalendarWidgetTest {
 
         val expectedTitle = month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())
         assertEquals(expectedTitle, model.monthTitle)
-        assertEquals(listOf("M", "T", "W", "T", "F", "S", "S"), model.weekdayHeaders)
+        assertEquals(mondayFirstHeaders, model.weekdayHeaders)
         assertEquals(5, model.rowCount)
         assertEquals(6, model.rows.size)
 
@@ -68,7 +72,7 @@ class CalendarWidgetTest {
             workoutDates = workoutDates
         )
 
-        assertEquals(listOf("S", "M", "T", "W", "T", "F", "S"), model.weekdayHeaders)
+        assertEquals(mondayFirstHeaders.takeLast(1) + mondayFirstHeaders.dropLast(1), model.weekdayHeaders)
         assertEquals(6, model.rowCount)
 
         // Aug 1 at row 0, col 6

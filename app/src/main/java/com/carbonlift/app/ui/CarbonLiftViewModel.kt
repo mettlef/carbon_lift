@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.carbonlift.app.CarbonLiftApp
+import com.carbonlift.app.R
+import com.carbonlift.app.data.model.toInputDoubleOrNull
 import com.carbonlift.app.data.model.ActiveExerciseUiState
 import com.carbonlift.app.data.model.ActiveSetUiState
 import com.carbonlift.app.data.model.ActiveWorkoutSession
@@ -237,11 +239,11 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
                     com.carbonlift.app.data.model.RoutineSetTemplate(
                         sortOrder = sIdx,
                         setType = s.setType,
-                        weightKg = s.weightInput.toDoubleOrNull()?.let { UnitFormatter.displayToKg(it, prefs.weightUnit) },
+                        weightKg = s.weightInput.toInputDoubleOrNull()?.let { UnitFormatter.displayToKg(it, prefs.weightUnit) },
                         reps = s.repsInput.toIntOrNull(),
                         repRangeEnd = if (ex.useRepRange) s.repRangeEndInput.toIntOrNull() else null,
                         durationSeconds = s.durationSecondsInput,
-                        distanceKm = s.distanceInput.toDoubleOrNull()?.let { UnitFormatter.displayToKm(it, prefs.distanceUnit) }
+                        distanceKm = s.distanceInput.toInputDoubleOrNull()?.let { UnitFormatter.displayToKm(it, prefs.distanceUnit) }
                     )
                 }
             )
@@ -671,7 +673,7 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
                     val banner = PrBannerNotification(
                         id = UUID.randomUUID().toString(),
                         exercise = ex.exercise,
-                        headline = "${headlineDetail.badge.label} - ${headlineDetail.valueText}",
+                        headline = "${app.getString(headlineDetail.badge.labelRes)} - ${headlineDetail.valueText}",
                         details = triggeredDetails
                     )
                     _prBanner.value = banner
@@ -829,7 +831,7 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
             val duration = session.elapsedSeconds.coerceAtLeast(60)
             val workout = WorkoutWithExercises(
                 id = session.editingWorkoutId ?: 0L,
-                name = session.title.ifBlank { "Workout" },
+                name = session.title.ifBlank { app.getString(R.string.workout) },
                 routineId = session.routineId,
                 startedAtMillis = session.startedAtMillis,
                 endedAtMillis = session.startedAtMillis + duration * 1000L,
@@ -1030,8 +1032,8 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
                     val delta = (reps - history.maxReps).takeIf { history.maxReps > 0 && it > 0 }
                     PrRecordDetail(
                         badge = badge,
-                        valueText = "$reps reps",
-                        deltaText = delta?.let { "$it reps" }
+                        valueText = app.getString(R.string.rep_count, reps),
+                        deltaText = delta?.let { app.getString(R.string.rep_count, it) }
                     )
                 }
                 PrBadge.BEST_SESSION_REPS -> {
@@ -1039,8 +1041,8 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
                     val delta = (total - history.maxSessionReps).takeIf { history.maxSessionReps > 0 && it > 0 }
                     PrRecordDetail(
                         badge = badge,
-                        valueText = "$total reps",
-                        deltaText = delta?.let { "$it reps" }
+                        valueText = app.getString(R.string.rep_count, total),
+                        deltaText = delta?.let { app.getString(R.string.rep_count, it) }
                     )
                 }
                 PrBadge.LOWEST_ASSISTANCE -> {
@@ -1104,9 +1106,9 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
     private fun defaultWorkoutTitleForTimeOfDay(): String {
         val hour = LocalTime.now().hour
         return when {
-            hour < 12 -> "Morning Workout"
-            hour < 17 -> "Afternoon Workout"
-            else -> "Evening Workout"
+            hour < 12 -> app.getString(R.string.morning_workout)
+            hour < 17 -> app.getString(R.string.afternoon_workout)
+            else -> app.getString(R.string.evening_workout)
         }
     }
 
@@ -1116,12 +1118,12 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
         distanceUnit: DistanceUnit,
         completed: Boolean
     ): WorkoutSet {
-        val rawWeight = weightInput.toDoubleOrNull()
+        val rawWeight = weightInput.toInputDoubleOrNull()
         val weightKg = rawWeight?.let { UnitFormatter.displayToKg(it, weightUnit) }
         val reps = repsInput.toIntOrNull()
-        val rawDist = distanceInput.toDoubleOrNull()
+        val rawDist = distanceInput.toInputDoubleOrNull()
         val distKm = rawDist?.let { UnitFormatter.displayToKm(it, distanceUnit) }
-        val rpe = rpeInput.toDoubleOrNull()
+        val rpe = rpeInput.toInputDoubleOrNull()
         return WorkoutSet(
             sortOrder = sortOrder,
             setType = setType,

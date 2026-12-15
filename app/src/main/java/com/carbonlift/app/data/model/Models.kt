@@ -1,5 +1,7 @@
 package com.carbonlift.app.data.model
 
+import androidx.annotation.StringRes
+import com.carbonlift.app.R
 import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
 import java.util.Locale
@@ -61,18 +63,18 @@ data class RoutineWithExercises(
 )
 
 @Serializable
-enum class PrBadge(val label: String) {
-    HEAVIEST_WEIGHT("Heaviest Weight"),
-    BEST_1RM("Best 1RM"),
-    BEST_SET_VOLUME("Set Volume"),
-    MAX_REPS("Max Reps"),
-    BEST_SESSION_REPS("Session Reps"),
-    LOWEST_ASSISTANCE("Lowest Assistance"),
-    LONGEST_DURATION("Longest Duration"),
-    BEST_SESSION_DURATION("Session Duration"),
-    LONGEST_DISTANCE("Distance"),
-    FASTEST_PACE("Fastest Pace"),
-    BEST_WORK("Best Set Work")
+enum class PrBadge(@StringRes val labelRes: Int) {
+    HEAVIEST_WEIGHT(R.string.heaviest_weight),
+    BEST_1RM(R.string.best_1rm),
+    BEST_SET_VOLUME(R.string.set_volume),
+    MAX_REPS(R.string.max_reps),
+    BEST_SESSION_REPS(R.string.session_reps),
+    LOWEST_ASSISTANCE(R.string.lowest_assistance),
+    LONGEST_DURATION(R.string.longest_duration),
+    BEST_SESSION_DURATION(R.string.session_duration),
+    LONGEST_DISTANCE(R.string.distance),
+    FASTEST_PACE(R.string.fastest_pace),
+    BEST_WORK(R.string.best_set_work)
 }
 
 @Serializable
@@ -158,29 +160,29 @@ data class BodyMeasurement(
 )
 
 enum class MeasurementField(
-    val label: String,
+    @StringRes val labelRes: Int,
     val isWeight: Boolean = false,
     val isPercent: Boolean = false,
     val getter: (BodyMeasurement) -> Double?,
     val setter: (BodyMeasurement, Double?) -> BodyMeasurement
 ) {
-    BODY_WEIGHT("Body Weight", isWeight = true, getter = { it.bodyWeightKg }, setter = { m, v -> m.copy(bodyWeightKg = v) }),
-    WAIST("Waist", getter = { it.waistCm }, setter = { m, v -> m.copy(waistCm = v) }),
-    BODY_FAT("Body Fat", isPercent = true, getter = { it.bodyFatPercent }, setter = { m, v -> m.copy(bodyFatPercent = v) }),
-    LEAN_BODY_MASS("Lean Body Mass", isWeight = true, getter = { it.leanBodyMassKg }, setter = { m, v -> m.copy(leanBodyMassKg = v) }),
-    NECK("Neck", getter = { it.neckCm }, setter = { m, v -> m.copy(neckCm = v) }),
-    SHOULDER("Shoulder", getter = { it.shoulderCm }, setter = { m, v -> m.copy(shoulderCm = v) }),
-    CHEST("Chest", getter = { it.chestCm }, setter = { m, v -> m.copy(chestCm = v) }),
-    LEFT_BICEP("Left Bicep", getter = { it.leftBicepCm }, setter = { m, v -> m.copy(leftBicepCm = v) }),
-    RIGHT_BICEP("Right Bicep", getter = { it.rightBicepCm }, setter = { m, v -> m.copy(rightBicepCm = v) }),
-    LEFT_FOREARM("Left Forearm", getter = { it.leftForearmCm }, setter = { m, v -> m.copy(leftForearmCm = v) }),
-    RIGHT_FOREARM("Right Forearm", getter = { it.rightForearmCm }, setter = { m, v -> m.copy(rightForearmCm = v) }),
-    ABDOMEN("Abdomen", getter = { it.abdomenCm }, setter = { m, v -> m.copy(abdomenCm = v) }),
-    HIPS("Hips", getter = { it.hipsCm }, setter = { m, v -> m.copy(hipsCm = v) }),
-    LEFT_THIGH("Left Thigh", getter = { it.leftThighCm }, setter = { m, v -> m.copy(leftThighCm = v) }),
-    RIGHT_THIGH("Right Thigh", getter = { it.rightThighCm }, setter = { m, v -> m.copy(rightThighCm = v) }),
-    LEFT_CALF("Left Calf", getter = { it.leftCalfCm }, setter = { m, v -> m.copy(leftCalfCm = v) }),
-    RIGHT_CALF("Right Calf", getter = { it.rightCalfCm }, setter = { m, v -> m.copy(rightCalfCm = v) })
+    BODY_WEIGHT(R.string.body_weight, isWeight = true, getter = { it.bodyWeightKg }, setter = { m, v -> m.copy(bodyWeightKg = v) }),
+    WAIST(R.string.waist, getter = { it.waistCm }, setter = { m, v -> m.copy(waistCm = v) }),
+    BODY_FAT(R.string.body_fat, isPercent = true, getter = { it.bodyFatPercent }, setter = { m, v -> m.copy(bodyFatPercent = v) }),
+    LEAN_BODY_MASS(R.string.lean_body_mass, isWeight = true, getter = { it.leanBodyMassKg }, setter = { m, v -> m.copy(leanBodyMassKg = v) }),
+    NECK(R.string.neck, getter = { it.neckCm }, setter = { m, v -> m.copy(neckCm = v) }),
+    SHOULDER(R.string.shoulder, getter = { it.shoulderCm }, setter = { m, v -> m.copy(shoulderCm = v) }),
+    CHEST(R.string.chest, getter = { it.chestCm }, setter = { m, v -> m.copy(chestCm = v) }),
+    LEFT_BICEP(R.string.left_bicep, getter = { it.leftBicepCm }, setter = { m, v -> m.copy(leftBicepCm = v) }),
+    RIGHT_BICEP(R.string.right_bicep, getter = { it.rightBicepCm }, setter = { m, v -> m.copy(rightBicepCm = v) }),
+    LEFT_FOREARM(R.string.left_forearm, getter = { it.leftForearmCm }, setter = { m, v -> m.copy(leftForearmCm = v) }),
+    RIGHT_FOREARM(R.string.right_forearm, getter = { it.rightForearmCm }, setter = { m, v -> m.copy(rightForearmCm = v) }),
+    ABDOMEN(R.string.abdomen, getter = { it.abdomenCm }, setter = { m, v -> m.copy(abdomenCm = v) }),
+    HIPS(R.string.hips, getter = { it.hipsCm }, setter = { m, v -> m.copy(hipsCm = v) }),
+    LEFT_THIGH(R.string.left_thigh, getter = { it.leftThighCm }, setter = { m, v -> m.copy(leftThighCm = v) }),
+    RIGHT_THIGH(R.string.right_thigh, getter = { it.rightThighCm }, setter = { m, v -> m.copy(rightThighCm = v) }),
+    LEFT_CALF(R.string.left_calf, getter = { it.leftCalfCm }, setter = { m, v -> m.copy(leftCalfCm = v) }),
+    RIGHT_CALF(R.string.right_calf, getter = { it.rightCalfCm }, setter = { m, v -> m.copy(rightCalfCm = v) })
 }
 
 data class UserPreferences(
@@ -249,7 +251,7 @@ data class ActiveExerciseUiState(
 data class ActiveWorkoutSession(
     val editingWorkoutId: Long? = null,
     val routineId: Long? = null,
-    val title: String = "Evening Workout",
+    val title: String,
     val startedAtMillis: Long = System.currentTimeMillis(),
     val elapsedSeconds: Int = 0,
     val exercises: List<ActiveExerciseUiState> = emptyList(),
@@ -287,9 +289,9 @@ object UnitFormatter {
         } else {
             val oneDecimal = (value * 10.0).roundToInt() / 10.0
             if (kotlin.math.abs(oneDecimal - rounded) < 0.001) {
-                String.format(Locale.US, "%.1f", oneDecimal)
+                String.format(Locale.getDefault(), "%.1f", oneDecimal)
             } else {
-                String.format(Locale.US, "%.2f", rounded)
+                String.format(Locale.getDefault(), "%.2f", rounded)
             }
         }
     }
@@ -302,7 +304,7 @@ object UnitFormatter {
 
     fun formatVolume(kg: Double, unit: WeightUnit): String {
         val v = kgToDisplay(kg, unit).roundToInt()
-        val formatted = String.format(Locale.US, "%,d", v)
+        val formatted = String.format(Locale.getDefault(), "%,d", v)
         return "$formatted ${unit.label}"
     }
 
@@ -383,7 +385,7 @@ object UnitFormatter {
     fun formatSetSummary(type: ExerciseType, set: WorkoutSet, weightUnit: WeightUnit, distanceUnit: DistanceUnit): String {
         return when (type) {
             ExerciseType.WEIGHT_AND_REPS -> "${formatWeight(set.weightKg ?: 0.0, weightUnit)} x ${set.reps ?: 0}"
-            ExerciseType.BODYWEIGHT_REPS -> "${set.reps ?: 0} reps"
+            ExerciseType.BODYWEIGHT_REPS -> if (Locale.getDefault().language == "de") "${set.reps ?: 0} Wdh." else "${set.reps ?: 0} reps"
             ExerciseType.WEIGHTED_BODYWEIGHT -> "+${formatWeight(set.weightKg ?: 0.0, weightUnit)} x ${set.reps ?: 0}"
             ExerciseType.ASSISTED_BODYWEIGHT -> "-${formatWeight(set.weightKg ?: 0.0, weightUnit)} x ${set.reps ?: 0}"
             ExerciseType.DURATION -> formatDurationShort(set.durationSeconds ?: 0)

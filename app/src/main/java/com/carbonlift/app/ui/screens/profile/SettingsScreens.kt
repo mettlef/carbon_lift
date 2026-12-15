@@ -1,7 +1,11 @@
 package com.carbonlift.app.ui.screens.profile
 
+import android.app.LocaleManager
+import android.os.Build
+import android.os.LocaleList
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,15 +28,16 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Straighten
 import androidx.compose.material.icons.outlined.UploadFile
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -54,9 +59,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.AppTheme
 import com.carbonlift.app.data.model.DistanceUnit
 import com.carbonlift.app.data.model.MeasurementUnit
@@ -98,33 +105,36 @@ fun SettingsScreen(
     var showAboutDialog by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
-        SettingsTopBar("Settings", onBack)
+        SettingsTopBar(stringResource(R.string.settings), onBack)
 
         LazyColumn(modifier = Modifier.fillMaxSize()) {
-            item { SettingsSectionHeader("Account") }
-            item { SettingsNavRow(Icons.Outlined.Person, "Profile", onClick = onOpenEditProfile) }
-            item { SettingsNavRow(Icons.Outlined.Notifications, "Notifications", onClick = onOpenNotifications) }
+            item { SettingsSectionHeader(stringResource(R.string.account)) }
+            item { SettingsNavRow(Icons.Outlined.Person, stringResource(R.string.profile), onClick = onOpenEditProfile) }
+            item { SettingsNavRow(Icons.Outlined.Notifications, stringResource(R.string.notifications), onClick = onOpenNotifications) }
 
-            item { SettingsSectionHeader("Preferences") }
-            item { SettingsNavRow(Icons.Outlined.FitnessCenter, "Workouts", onClick = onOpenWorkoutsSettings) }
-            item { SettingsNavRow(Icons.Outlined.Straighten, "Units", onClick = onOpenUnits) }
+            item { SettingsSectionHeader(stringResource(R.string.preferences)) }
+            item { SettingsNavRow(Icons.Outlined.FitnessCenter, stringResource(R.string.workouts), onClick = onOpenWorkoutsSettings) }
+            item { SettingsNavRow(Icons.Outlined.Straighten, stringResource(R.string.units), onClick = onOpenUnits) }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                item { LanguageSetting() }
+            }
             item {
                 SettingsNavRow(
                     icon = Icons.Outlined.DarkMode,
-                    title = "Theme",
-                    trailingValue = preferences.appTheme.label,
+                    title = stringResource(R.string.theme),
+                    trailingValue = stringResource(preferences.appTheme.labelRes),
                     onClick = { showThemeDialog = true }
                 )
             }
-            item { SettingsNavRow(Icons.Outlined.UploadFile, "Export & Import Data", onClick = onOpenExportImport) }
+            item { SettingsNavRow(Icons.Outlined.UploadFile, stringResource(R.string.export_import_data), onClick = onOpenExportImport) }
 
-            item { SettingsSectionHeader("Guides") }
-            item { SettingsNavRow(Icons.Outlined.Info, "Getting Started Guide", onClick = onOpenGuideGettingStarted) }
-            item { SettingsNavRow(Icons.AutoMirrored.Outlined.Assignment, "Routine Help", onClick = onOpenGuideRoutineHelp) }
+            item { SettingsSectionHeader(stringResource(R.string.guides)) }
+            item { SettingsNavRow(Icons.Outlined.Info, stringResource(R.string.getting_started_guide), onClick = onOpenGuideGettingStarted) }
+            item { SettingsNavRow(Icons.AutoMirrored.Outlined.Assignment, stringResource(R.string.routine_help), onClick = onOpenGuideRoutineHelp) }
 
-            item { SettingsSectionHeader("Help") }
-            item { SettingsNavRow(Icons.Outlined.Info, "Welcome Intro", onClick = onReplayIntro) }
-            item { SettingsNavRow(Icons.AutoMirrored.Outlined.HelpOutline, "About", onClick = { showAboutDialog = true }) }
+            item { SettingsSectionHeader(stringResource(R.string.help)) }
+            item { SettingsNavRow(Icons.Outlined.Info, stringResource(R.string.welcome_intro), onClick = onReplayIntro) }
+            item { SettingsNavRow(Icons.AutoMirrored.Outlined.HelpOutline, stringResource(R.string.about), onClick = { showAboutDialog = true }) }
             item { Spacer(Modifier.height(24.dp)) }
         }
     }
@@ -133,7 +143,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showThemeDialog = false },
             containerColor = colors.sheetSurface,
-            title = { Text("Theme", color = colors.textPrimary) },
+            title = { Text(stringResource(R.string.theme), color = colors.textPrimary) },
             text = {
                 Column {
                     AppTheme.entries.forEach { t ->
@@ -144,7 +154,7 @@ fun SettingsScreen(
                                 .padding(vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(t.label, color = colors.textPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                            Text(stringResource(t.labelRes), color = colors.textPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
                             if (preferences.appTheme == t) {
                                 Icon(Icons.Default.Check, null, tint = colors.primaryBlue)
                             }
@@ -154,7 +164,7 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showThemeDialog = false }) {
-                    Text("Close", color = colors.primaryBlue)
+                    Text(stringResource(R.string.close), color = colors.primaryBlue)
                 }
             }
         )
@@ -167,13 +177,62 @@ fun SettingsScreen(
             title = { Text("CarbonLift", color = colors.textPrimary) },
             text = {
                 Text(
-                    "CarbonLift — 100% offline strength & workout tracker with zero social feeds and zero feature paywalls.",
+                    stringResource(R.string.about_description),
                     color = colors.textSecondary
                 )
             },
             confirmButton = {
                 TextButton(onClick = { showAboutDialog = false }) {
                     Text("OK", color = colors.primaryBlue)
+                }
+            }
+        )
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+@Composable
+private fun LanguageSetting() {
+    val manager = LocalContext.current.getSystemService(LocaleManager::class.java) ?: return
+    val locales = manager.applicationLocales
+    val current = if (locales.isEmpty) "" else locales[0].language
+    val options = listOf(
+        "" to stringResource(R.string.system_default),
+        "de" to "Deutsch",
+        "en" to "English"
+    )
+    val colors = LocalCarbonLiftColors.current
+    var showPicker by remember { mutableStateOf(false) }
+    SettingsNavRow(
+        icon = Icons.Outlined.Language,
+        title = stringResource(R.string.language),
+        trailingValue = options.firstOrNull { it.first == current }?.second,
+        onClick = { showPicker = true }
+    )
+    if (showPicker) {
+        AlertDialog(
+            onDismissRequest = { showPicker = false },
+            containerColor = colors.sheetSurface,
+            title = { Text(stringResource(R.string.language), color = colors.textPrimary) },
+            text = {
+                Column {
+                    options.forEach { (tag, label) ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                showPicker = false
+                                manager.applicationLocales = LocaleList.forLanguageTags(tag)
+                            }.padding(vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(label, color = colors.textPrimary, modifier = Modifier.weight(1f))
+                            if (tag == current) Icon(Icons.Default.Check, null, tint = colors.primaryBlue)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPicker = false }) {
+                    Text(stringResource(R.string.close), color = colors.primaryBlue)
                 }
             }
         )
@@ -191,11 +250,11 @@ fun NotificationsSettingsScreen(
 ) {
     val colors = LocalCarbonLiftColors.current
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
-        SettingsTopBar("Notifications", onBack)
-        SettingsSectionHeader("General")
+        SettingsTopBar(stringResource(R.string.notifications), onBack)
+        SettingsSectionHeader(stringResource(R.string.general))
         SettingsToggleRow(
-            title = "Rest Timer",
-            subtitle = "Notify when your rest timer finishes.",
+            title = stringResource(R.string.rest_timer),
+            subtitle = stringResource(R.string.notify_when_your_rest_timer_finishes),
             checked = preferences.restTimerNotificationEnabled,
             onCheckedChange = onToggleRestTimerNotification
         )
@@ -224,55 +283,55 @@ fun WorkoutSettingsScreen(
     var showPrevModeDialog by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
-        SettingsTopBar("Workout Settings", onBack)
+        SettingsTopBar(stringResource(R.string.workout_settings), onBack)
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             item {
-                SettingsPlainNavRow("Sounds", onClick = onOpenSounds)
+                SettingsPlainNavRow(stringResource(R.string.sounds), onClick = onOpenSounds)
                 SettingsPlainNavRow(
-                    title = "Default Rest Timer",
-                    trailing = if (preferences.defaultRestTimerSeconds <= 0) "Off"
+                    title = stringResource(R.string.default_rest_timer),
+                    trailing = if (preferences.defaultRestTimerSeconds <= 0) stringResource(R.string.off)
                     else UnitFormatter.formatDurationShort(preferences.defaultRestTimerSeconds),
                     onClick = { showRestSheet = true }
                 )
                 SettingsPlainNavRow(
-                    title = "First day of the week",
-                    trailing = preferences.firstDayOfWeek.getDisplayName(TextStyle.FULL, Locale.US),
+                    title = stringResource(R.string.first_day_of_the_week),
+                    trailing = preferences.firstDayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault()),
                     onClick = onOpenFirstWeekday
                 )
                 SettingsPlainNavRow(
-                    title = "Previous Workout Values",
-                    trailing = if (preferences.previousWorkoutMode == PreviousWorkoutMode.ANY_WORKOUT) "Default" else "Same Routine",
+                    title = stringResource(R.string.previous_workout_values),
+                    trailing = if (preferences.previousWorkoutMode == PreviousWorkoutMode.ANY_WORKOUT) stringResource(R.string.action_default) else stringResource(R.string.same_routine),
                     onClick = { showPrevModeDialog = true }
                 )
             }
             item {
                 SettingsToggleRow(
-                    title = "Keep Awake During Workout",
-                    subtitle = "Enable this if you don't want your phone to sleep while you're in a workout",
+                    title = stringResource(R.string.keep_awake_during_workout),
+                    subtitle = stringResource(R.string.keep_awake_hint),
                     checked = preferences.keepAwakeDuringWorkout,
                     onCheckedChange = onSetKeepAwake
                 )
                 SettingsToggleRow(
-                    title = "Plate Calculator",
-                    subtitle = "A plate calculator calculates the plates needed on a bar to achieve a specific weight.",
+                    title = stringResource(R.string.plate_calculator),
+                    subtitle = stringResource(R.string.plate_calculator_hint),
                     checked = preferences.plateCalculatorEnabled,
                     onCheckedChange = onSetPlateCalculator
                 )
                 SettingsToggleRow(
-                    title = "RPE Tracking",
-                    subtitle = "Enabling RPE tracking will allow you to log RPE for each set in your workouts.",
+                    title = stringResource(R.string.rpe_tracking),
+                    subtitle = stringResource(R.string.rpe_hint),
                     checked = preferences.rpeTrackingEnabled,
                     onCheckedChange = onSetRpeTracking
                 )
                 SettingsToggleRow(
-                    title = "Inline Timer",
-                    subtitle = "Duration exercises have a built-in stopwatch for tracking time for each set",
+                    title = stringResource(R.string.inline_timer),
+                    subtitle = stringResource(R.string.inline_timer_hint),
                     checked = preferences.inlineTimerEnabled,
                     onCheckedChange = onSetInlineTimer
                 )
                 SettingsToggleRow(
-                    title = "Live Personal Record Notification",
-                    subtitle = "When enabled, it'll notify you when you achieve a Personal Record upon checking the set.",
+                    title = stringResource(R.string.live_personal_record_notification),
+                    subtitle = stringResource(R.string.live_pr_hint),
                     checked = preferences.livePrNotificationEnabled,
                     onCheckedChange = onSetLivePr
                 )
@@ -292,7 +351,7 @@ fun WorkoutSettingsScreen(
         AlertDialog(
             onDismissRequest = { showPrevModeDialog = false },
             containerColor = colors.sheetSurface,
-            title = { Text("Previous Workout Values", color = colors.textPrimary) },
+            title = { Text(stringResource(R.string.previous_workout_values), color = colors.textPrimary) },
             text = {
                 Column {
                     PreviousWorkoutMode.entries.forEach { mode ->
@@ -303,7 +362,7 @@ fun WorkoutSettingsScreen(
                                 .padding(vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(mode.label, color = colors.textPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                            Text(stringResource(mode.labelRes), color = colors.textPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
                             if (preferences.previousWorkoutMode == mode) {
                                 Icon(Icons.Default.Check, null, tint = colors.primaryBlue)
                             }
@@ -313,7 +372,7 @@ fun WorkoutSettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showPrevModeDialog = false }) {
-                    Text("Close", color = colors.primaryBlue)
+                    Text(stringResource(R.string.close), color = colors.primaryBlue)
                 }
             }
         )
@@ -336,16 +395,16 @@ fun SoundsSettingsScreen(
     var pickerMode by remember { mutableStateOf<String?>(null) }
 
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
-        SettingsTopBar("Sounds", onBack)
+        SettingsTopBar(stringResource(R.string.sounds), onBack)
         Column(modifier = Modifier.fillMaxSize()) {
-            Text("Sound Type", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(16.dp))
-            SettingsPlainNavRow("Timer Sound", preferences.timerSound.label) { pickerMode = "sound" }
+            Text(stringResource(R.string.sound_type), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(16.dp))
+            SettingsPlainNavRow(stringResource(R.string.timer_sound), stringResource(preferences.timerSound.labelRes)) { pickerMode = "sound" }
 
             Spacer(Modifier.height(14.dp))
-            Text("Sounds Volume", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(16.dp))
-            SettingsPlainNavRow("Timer Volume", preferences.timerVolume.label) { pickerMode = "timerVol" }
-            SettingsPlainNavRow("Check Set", preferences.checkSetVolume.label) { pickerMode = "checkVol" }
-            SettingsPlainNavRow("Live Personal Record Volume", preferences.livePrVolume.label) { pickerMode = "prVol" }
+            Text(stringResource(R.string.sounds_volume), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(16.dp))
+            SettingsPlainNavRow(stringResource(R.string.timer_volume), stringResource(preferences.timerVolume.labelRes)) { pickerMode = "timerVol" }
+            SettingsPlainNavRow(stringResource(R.string.check_set), stringResource(preferences.checkSetVolume.labelRes)) { pickerMode = "checkVol" }
+            SettingsPlainNavRow(stringResource(R.string.live_personal_record_volume), stringResource(preferences.livePrVolume.labelRes)) { pickerMode = "prVol" }
         }
     }
 
@@ -356,10 +415,10 @@ fun SoundsSettingsScreen(
             title = {
                 Text(
                     when (mode) {
-                        "sound" -> "Timer Sound"
-                        "timerVol" -> "Timer Volume"
-                        "checkVol" -> "Check Set Volume"
-                        else -> "Live PR Volume"
+                        "sound" -> stringResource(R.string.timer_sound)
+                        "timerVol" -> stringResource(R.string.timer_volume)
+                        "checkVol" -> stringResource(R.string.check_set_volume)
+                        else -> stringResource(R.string.live_pr_volume)
                     },
                     color = colors.textPrimary
                 )
@@ -379,7 +438,7 @@ fun SoundsSettingsScreen(
                                     .padding(vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(s.label, color = colors.textPrimary, modifier = Modifier.weight(1f))
+                                Text(stringResource(s.labelRes), color = colors.textPrimary, modifier = Modifier.weight(1f))
                                 if (preferences.timerSound == s) Icon(Icons.Default.Check, null, tint = colors.primaryBlue)
                             }
                         }
@@ -415,7 +474,7 @@ fun SoundsSettingsScreen(
                                     .padding(vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(v.label, color = colors.textPrimary, modifier = Modifier.weight(1f))
+                                Text(stringResource(v.labelRes), color = colors.textPrimary, modifier = Modifier.weight(1f))
                                 if (current == v) Icon(Icons.Default.Check, null, tint = colors.primaryBlue)
                             }
                         }
@@ -424,7 +483,7 @@ fun SoundsSettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { pickerMode = null }) {
-                    Text("Close", color = colors.primaryBlue)
+                    Text(stringResource(R.string.close), color = colors.primaryBlue)
                 }
             }
         )
@@ -444,22 +503,22 @@ fun UnitsSettingsScreen(
 ) {
     val colors = LocalCarbonLiftColors.current
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
-        SettingsTopBar("Select Units", onBack)
+        SettingsTopBar(stringResource(R.string.select_units), onBack)
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             SegmentedUnitPicker(
-                title = "Weight",
+                title = stringResource(R.string.weight),
                 options = WeightUnit.entries.map { it to it.label },
                 selected = preferences.weightUnit,
                 onSelect = onSetWeightUnit
             )
             SegmentedUnitPicker(
-                title = "Distance",
-                options = DistanceUnit.entries.map { it to it.fullLabel },
+                title = stringResource(R.string.distance),
+                options = DistanceUnit.entries.map { it to stringResource(it.fullLabelRes) },
                 selected = preferences.distanceUnit,
                 onSelect = onSetDistanceUnit
             )
             SegmentedUnitPicker(
-                title = "Body Measurements",
+                title = stringResource(R.string.body_measurements),
                 options = MeasurementUnit.entries.map { it to it.label },
                 selected = preferences.measurementUnit,
                 onSelect = onSetMeasurementUnit
@@ -529,12 +588,12 @@ fun FirstWeekdayScreen(
     )
 
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
-        SettingsTopBar("First Weekday", onBack)
+        SettingsTopBar(stringResource(R.string.first_weekday), onBack)
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Calendar week starts on...", color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.calendar_week_starts_on), color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "This will change the calendar's first day of the week, as well as your graphs in the profile dashboard.",
+                text = stringResource(R.string.first_weekday_hint),
                 color = colors.textSecondary,
                 fontSize = 13.sp,
                 lineHeight = 18.sp
@@ -549,7 +608,7 @@ fun FirstWeekdayScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = d.getDisplayName(TextStyle.FULL, Locale.US),
+                        text = d.getDisplayName(TextStyle.FULL, Locale.getDefault()),
                         color = colors.textPrimary,
                         fontSize = 16.sp,
                         modifier = Modifier.weight(1f)
@@ -597,10 +656,10 @@ fun ExportImportScreen(
                     }
                 }.onSuccess {
                     isError = false
-                    statusMessage = "Workouts exported in Hevy CSV format."
+                    statusMessage = context.getString(R.string.workouts_exported_in_hevy_csv_format)
                 }.onFailure {
                     isError = true
-                    statusMessage = "Export failed: ${it.localizedMessage ?: "Unknown error"}"
+                    statusMessage = context.getString(R.string.export_failed, context.getString(R.string.file_write_error))
                 }
                 isBusy = false
             }
@@ -623,10 +682,10 @@ fun ExportImportScreen(
                     }
                 }.onSuccess {
                     isError = false
-                    statusMessage = "Backup exported successfully."
+                    statusMessage = context.getString(R.string.backup_exported_successfully)
                 }.onFailure {
                     isError = true
-                    statusMessage = "Export failed: ${it.localizedMessage ?: "Unknown error"}"
+                    statusMessage = context.getString(R.string.export_failed, context.getString(R.string.file_write_error))
                 }
                 isBusy = false
             }
@@ -643,7 +702,7 @@ fun ExportImportScreen(
                 runCatching {
                     withContext(Dispatchers.IO) {
                         val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                            ?: error("Empty file")
+                            ?: error(context.getString(R.string.empty_file))
                         onImportData(raw)
                     }
                 }.onSuccess { message ->
@@ -651,7 +710,12 @@ fun ExportImportScreen(
                     statusMessage = message
                 }.onFailure {
                     isError = true
-                    statusMessage = "Import failed: ${it.localizedMessage ?: "Unsupported or invalid file"}"
+                    val detail = when (it) {
+                        is java.io.IOException, is SecurityException -> context.getString(R.string.file_read_error)
+                        is kotlinx.serialization.SerializationException -> context.getString(R.string.invalid_file)
+                        else -> it.localizedMessage ?: context.getString(R.string.invalid_file)
+                    }
+                    statusMessage = context.getString(R.string.import_failed, detail)
                 }
                 isBusy = false
             }
@@ -659,10 +723,10 @@ fun ExportImportScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
-        SettingsTopBar("Export & Import Data", onBack)
+        SettingsTopBar(stringResource(R.string.export_import_data), onBack)
         SettingsNavRow(
             icon = Icons.Outlined.UploadFile,
-            title = "Export Workouts (.csv — Hevy Format)",
+            title = stringResource(R.string.export_workouts_csv_hevy_format),
             onClick = {
                 if (!isBusy) {
                     exportCsvLauncher.launch("carbonlift_workouts_${System.currentTimeMillis()}.csv")
@@ -671,7 +735,7 @@ fun ExportImportScreen(
         )
         SettingsNavRow(
             icon = Icons.Outlined.UploadFile,
-            title = "Export Full Backup (.json)",
+            title = stringResource(R.string.export_full_backup_json),
             onClick = {
                 if (!isBusy) {
                     exportJsonLauncher.launch("carbonlift_backup_${System.currentTimeMillis()}.json")
@@ -680,7 +744,7 @@ fun ExportImportScreen(
         )
         SettingsNavRow(
             icon = Icons.Outlined.Download,
-            title = "Import Data",
+            title = stringResource(R.string.import_data),
             onClick = {
                 if (!isBusy) {
                     importLauncher.launch(arrayOf("*/*"))
@@ -688,7 +752,7 @@ fun ExportImportScreen(
             }
         )
         Text(
-            text = "Export workouts in Hevy-compatible CSV (.csv) or create a full CarbonLift backup (.json) with routines, folders, and measurements. Import supports both formats.",
+            text = stringResource(R.string.export_import_hint),
             color = colors.textSecondary,
             fontSize = 13.sp,
             lineHeight = 18.sp,
@@ -705,7 +769,7 @@ fun ExportImportScreen(
                     strokeWidth = 2.dp
                 )
                 Spacer(Modifier.width(10.dp))
-                Text("Processing...", color = colors.textSecondary, fontSize = 14.sp)
+                Text(stringResource(R.string.processing), color = colors.textSecondary, fontSize = 14.sp)
             }
         }
         statusMessage?.let { msg ->
@@ -728,19 +792,19 @@ fun GuideScreen(
     onBack: () -> Unit
 ) {
     val colors = LocalCarbonLiftColors.current
-    val title = if (isRoutineHelp) "Routine Help" else "How to get started"
+    val title = if (isRoutineHelp) stringResource(R.string.routine_help) else stringResource(R.string.how_to_get_started)
     val sections = if (isRoutineHelp) {
         listOf(
-            "Reusable Plans" to "Routines are reusable and save you time by letting you plan your workout before going to the gym.",
-            "Target Sets & Weights" to "Input your planned weight & reps (or rep ranges) ahead of time, or leave them blank to fill on the go.",
-            "Routine Notes" to "Notes added to an exercise inside a routine stay attached to every workout you start from that routine. Notes written during a workout also carry into your next workout.",
-            "Automatic Rest Timers" to "Set per-exercise rest timers to automatically start counting down whenever you check off a set."
+            stringResource(R.string.reusable_plans) to stringResource(R.string.guide_reusable_plans),
+            stringResource(R.string.target_sets_weights) to stringResource(R.string.guide_targets),
+            stringResource(R.string.routine_notes) to stringResource(R.string.guide_routine_notes),
+            stringResource(R.string.automatic_rest_timers) to stringResource(R.string.guide_rest_timers)
         )
     } else {
         listOf(
-            "Getting Started" to "Start an empty workout from the Workout tab or build reusable routines organized into folders.",
-            "Track Every Exercise Type" to "Log Weight & Reps, Bodyweight, Weighted/Assisted Bodyweight, Duration, Duration & Weight, Distance & Duration, or Weight & Distance.",
-            "Review Your Progress" to "Visit Home for your workout log, or Profile -> Statistics, Measurements, and Calendar to track muscle distribution and streaks."
+            stringResource(R.string.getting_started) to stringResource(R.string.guide_start),
+            stringResource(R.string.track_every_exercise_type) to stringResource(R.string.guide_exercise_types),
+            stringResource(R.string.review_your_progress) to stringResource(R.string.guide_progress)
         )
     }
 
@@ -777,7 +841,7 @@ private fun SettingsTopBar(title: String, onBack: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
         }
         Text(title, color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
     }

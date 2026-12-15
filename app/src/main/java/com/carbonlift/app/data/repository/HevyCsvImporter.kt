@@ -1,5 +1,7 @@
 package com.carbonlift.app.data.repository
 
+import androidx.annotation.StringRes
+import com.carbonlift.app.R
 import com.carbonlift.app.data.local.SeedCatalog
 import com.carbonlift.app.data.model.Equipment
 import com.carbonlift.app.data.model.ExerciseType
@@ -12,6 +14,11 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeFormatterBuilder
 import java.util.Locale
 import kotlin.math.roundToInt
+
+internal class CsvFormatException(
+    @StringRes val messageId: Int,
+    vararg val arguments: Any
+) : IllegalArgumentException()
 
 data class CsvImportSummary(
     val workoutsImported: Int,
@@ -175,7 +182,7 @@ object HevyCsvImporter {
     ): List<ParsedHevyWorkout> {
         val rows = parseCsvRows(rawCsv)
         if (rows.size < 2) {
-            throw IllegalArgumentException("CSV file is empty or has no workout rows.")
+            throw CsvFormatException(R.string.csv_empty)
         }
 
         val header = rows.first().mapIndexed { index, col ->
@@ -183,11 +190,11 @@ object HevyCsvImporter {
         }.toMap()
 
         val titleIdx = header["title"]
-            ?: throw IllegalArgumentException("Missing 'title' column in CSV header.")
+            ?: throw CsvFormatException(R.string.csv_missing_column, "title")
         val startIdx = header["start_time"]
-            ?: throw IllegalArgumentException("Missing 'start_time' column in CSV header.")
+            ?: throw CsvFormatException(R.string.csv_missing_column, "start_time")
         val exerciseIdx = header["exercise_title"]
-            ?: throw IllegalArgumentException("Missing 'exercise_title' column in CSV header.")
+            ?: throw CsvFormatException(R.string.csv_missing_column, "exercise_title")
 
         val endIdx = header["end_time"]
         val descIdx = header["description"]
@@ -229,7 +236,7 @@ object HevyCsvImporter {
             val startRaw = col(startIdx)
             val endRaw = col(endIdx)
             val startedAtMillis = parseHevyTimestampMillis(startRaw, zoneId)
-                ?: throw IllegalArgumentException("Invalid start_time '$startRaw' on row ${rowIdx + 1}.")
+                ?: throw CsvFormatException(R.string.csv_invalid_start, startRaw, rowIdx + 1)
             val parsedEndMillis = parseHevyTimestampMillis(endRaw, zoneId)
             val endedAtMillis = if (parsedEndMillis != null && parsedEndMillis >= startedAtMillis) {
                 parsedEndMillis

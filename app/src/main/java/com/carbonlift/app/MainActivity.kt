@@ -49,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,6 +64,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.carbonlift.app.data.model.UnitFormatter
+import com.carbonlift.app.data.model.localizedName
 import com.carbonlift.app.ui.CarbonLiftViewModel
 import com.carbonlift.app.ui.components.ClearFocusWhenKeyboardDismissed
 import com.carbonlift.app.ui.screens.exercise.CreateExerciseScreen
@@ -227,8 +229,8 @@ private fun CarbonLiftRoot(
                     if (activeWorkout != null) {
                         val session = activeWorkout!!
                         val currentExerciseName = session.exercises
-                            .firstOrNull { ex -> ex.sets.any { !it.isCompleted } }?.exercise?.name
-                            ?: session.exercises.lastOrNull()?.exercise?.name
+                            .firstOrNull { ex -> ex.sets.any { !it.isCompleted } }?.exercise?.localizedName
+                            ?: session.exercises.lastOrNull()?.exercise?.localizedName
                             ?: session.title
 
                         Box(
@@ -258,7 +260,7 @@ private fun CarbonLiftRoot(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.KeyboardArrowUp,
-                                        contentDescription = "Resume workout",
+                                        contentDescription = stringResource(R.string.resume_workout),
                                         tint = colors.textPrimary
                                     )
                                 }
@@ -274,7 +276,7 @@ private fun CarbonLiftRoot(
                                         Spacer(Modifier.width(8.dp))
                                         if (isRestRunning) {
                                             Text(
-                                                text = "Rest ",
+                                                text = stringResource(R.string.rest_prefix) + " ",
                                                 color = colors.textPrimary,
                                                 fontSize = 14.sp,
                                                 fontWeight = FontWeight.SemiBold
@@ -287,7 +289,7 @@ private fun CarbonLiftRoot(
                                             )
                                         } else {
                                             Text(
-                                                text = "Workout ",
+                                                text = stringResource(R.string.workout_prefix) + " ",
                                                 color = colors.textPrimary,
                                                 fontSize = 14.sp,
                                                 fontWeight = FontWeight.SemiBold
@@ -320,7 +322,7 @@ private fun CarbonLiftRoot(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.Delete,
-                                        contentDescription = "Discard workout",
+                                        contentDescription = stringResource(R.string.discard_workout),
                                         tint = colors.destructiveRed,
                                         modifier = Modifier.size(19.dp)
                                     )
@@ -344,10 +346,10 @@ private fun CarbonLiftRoot(
                             icon = {
                                 Icon(
                                     imageVector = if (isHome) Icons.Filled.Home else Icons.Outlined.Home,
-                                    contentDescription = "Home"
+                                    contentDescription = stringResource(R.string.home)
                                 )
                             },
-                            label = { Text("Home", fontSize = 11.sp) },
+                            label = { Text(stringResource(R.string.home), fontSize = 11.sp) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = colors.primaryBlue,
                                 selectedTextColor = colors.primaryBlue,
@@ -362,10 +364,10 @@ private fun CarbonLiftRoot(
                             icon = {
                                 Icon(
                                     imageVector = Icons.Filled.FitnessCenter,
-                                    contentDescription = "Workout"
+                                    contentDescription = stringResource(R.string.training_tab)
                                 )
                             },
-                            label = { Text("Workout", fontSize = 11.sp) },
+                            label = { Text(stringResource(R.string.training_tab), fontSize = 11.sp) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = colors.primaryBlue,
                                 selectedTextColor = colors.primaryBlue,
@@ -380,10 +382,10 @@ private fun CarbonLiftRoot(
                             icon = {
                                 Icon(
                                     imageVector = if (isProfile) Icons.Filled.Person else Icons.Outlined.Person,
-                                    contentDescription = "Profile"
+                                    contentDescription = stringResource(R.string.profile)
                                 )
                             },
-                            label = { Text("Profile", fontSize = 11.sp) },
+                            label = { Text(stringResource(R.string.profile), fontSize = 11.sp) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = colors.primaryBlue,
                                 selectedTextColor = colors.primaryBlue,
@@ -913,19 +915,19 @@ private fun CarbonLiftRoot(
         AlertDialog(
             onDismissRequest = { showDiscardMinimizedConfirm = false },
             containerColor = colors.sheetSurface,
-            title = { Text("Discard Workout?", color = colors.textPrimary) },
-            text = { Text("All sets logged in this workout will be lost.", color = colors.textSecondary) },
+            title = { Text(stringResource(R.string.discard_workout_question), color = colors.textPrimary) },
+            text = { Text(stringResource(R.string.discard_workout_message), color = colors.textSecondary) },
             confirmButton = {
                 TextButton(onClick = {
                     showDiscardMinimizedConfirm = false
                     vm.discardActiveWorkout()
                 }) {
-                    Text("Discard", color = colors.destructiveRed, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.discard), color = colors.destructiveRed, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDiscardMinimizedConfirm = false }) {
-                    Text("Cancel", color = colors.textSecondary)
+                    Text(stringResource(R.string.cancel), color = colors.textSecondary)
                 }
             }
         )

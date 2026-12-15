@@ -54,6 +54,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.carbonlift.app.R
+import com.carbonlift.app.data.model.toInputDoubleOrNull
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -106,7 +109,7 @@ fun FinishWorkoutScreen(
     val completedSetsCount = session.exercises.sumOf { ex -> ex.sets.count { it.isCompleted } }
     val totalVolumeKg = session.exercises.sumOf { ex ->
         ex.sets.filter { it.isCompleted }.sumOf { s ->
-            val w = s.weightInput.toDoubleOrNull()?.let { UnitFormatter.displayToKg(it, preferences.weightUnit) } ?: 0.0
+            val w = s.weightInput.toInputDoubleOrNull()?.let { UnitFormatter.displayToKg(it, preferences.weightUnit) } ?: 0.0
             val r = s.repsInput.toIntOrNull() ?: 0
             w * r
         }
@@ -124,10 +127,10 @@ fun FinishWorkoutScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
             }
             Text(
-                text = "Save Workout",
+                text = stringResource(R.string.save_workout),
                 color = colors.textPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -139,7 +142,7 @@ fun FinishWorkoutScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue),
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp)
             ) {
-                Text("Save", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.save), color = Color.White, fontWeight = FontWeight.SemiBold)
             }
         }
         HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
@@ -163,7 +166,7 @@ fun FinishWorkoutScreen(
                             textStyle = TextStyle(color = colors.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold),
                             cursorBrush = SolidColor(colors.primaryBlue),
                             decorationBox = { inner ->
-                                if (session.title.isEmpty()) Text("Workout Name", color = colors.textTertiary, fontSize = 20.sp)
+                                if (session.title.isEmpty()) Text(stringResource(R.string.workout_name), color = colors.textTertiary, fontSize = 20.sp)
                                 inner()
                             },
                             modifier = Modifier.weight(1f)
@@ -189,7 +192,7 @@ fun FinishWorkoutScreen(
                         cursorBrush = SolidColor(colors.primaryBlue),
                         decorationBox = { inner ->
                             if (session.description.isEmpty()) {
-                                Text("How did your workout go?", color = colors.textSecondary, fontSize = 15.sp)
+                                Text(stringResource(R.string.how_did_your_workout_go), color = colors.textSecondary, fontSize = 15.sp)
                             }
                             inner()
                         },
@@ -207,7 +210,7 @@ fun FinishWorkoutScreen(
                     horizontalArrangement = Arrangement.spacedBy(32.dp)
                 ) {
                     Column(modifier = Modifier.clickable { showDurationSheet = true }) {
-                        Text("Duration", color = colors.textSecondary, fontSize = 12.sp)
+                        Text(stringResource(R.string.duration), color = colors.textSecondary, fontSize = 12.sp)
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = UnitFormatter.formatDurationCompact(session.elapsedSeconds.coerceAtLeast(60)),
@@ -217,7 +220,7 @@ fun FinishWorkoutScreen(
                         )
                     }
                     Column {
-                        Text("Volume", color = colors.textSecondary, fontSize = 12.sp)
+                        Text(stringResource(R.string.volume), color = colors.textSecondary, fontSize = 12.sp)
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = UnitFormatter.formatVolume(totalVolumeKg, preferences.weightUnit),
@@ -227,7 +230,7 @@ fun FinishWorkoutScreen(
                         )
                     }
                     Column {
-                        Text("Sets", color = colors.textSecondary, fontSize = 12.sp)
+                        Text(stringResource(R.string.sets), color = colors.textSecondary, fontSize = 12.sp)
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = completedSetsCount.toString(),
@@ -266,7 +269,7 @@ fun FinishWorkoutScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.AddPhotoAlternate, null, tint = colors.textPrimary)
                         Spacer(Modifier.width(10.dp))
-                        Text("Add a photo / video", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.add_a_photo_video), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     }
                 }
 
@@ -277,7 +280,7 @@ fun FinishWorkoutScreen(
                             Box(modifier = Modifier.size(86.dp)) {
                                 AsyncImage(
                                     model = uri,
-                                    contentDescription = "Media",
+                                    contentDescription = stringResource(R.string.media),
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))
                                 )
@@ -334,7 +337,7 @@ fun FinishWorkoutScreen(
                 ) {
                     Icon(Icons.Outlined.CalendarToday, null, tint = colors.textPrimary, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(12.dp))
-                    Text("Date", color = colors.textPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.date), color = colors.textPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
                     Text(
                         text = DateFormatters.formatCompactDateTime(session.startedAtMillis),
                         color = colors.primaryBlue,
@@ -355,7 +358,7 @@ fun FinishWorkoutScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     TextButton(onClick = { showDiscardConfirm = true }) {
-                        Text("Discard Workout", color = colors.destructiveRed, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.discard_workout_action), color = colors.destructiveRed, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -364,7 +367,7 @@ fun FinishWorkoutScreen(
 
     if (showDurationSheet) {
         DurationPickerSheet(
-            title = "Duration",
+            title = stringResource(R.string.duration),
             initialSeconds = session.elapsedSeconds.coerceAtLeast(60),
             onConfirm = { sec -> onUpdateMetadata(null, null, sec, null, null) },
             onDismiss = { showDurationSheet = false }
@@ -375,19 +378,19 @@ fun FinishWorkoutScreen(
         AlertDialog(
             onDismissRequest = { showDiscardConfirm = false },
             containerColor = colors.sheetSurface,
-            title = { Text("Discard Workout?", color = colors.textPrimary) },
-            text = { Text("All progress in this workout will be discarded.", color = colors.textSecondary) },
+            title = { Text(stringResource(R.string.discard_workout_question), color = colors.textPrimary) },
+            text = { Text(stringResource(R.string.discard_progress_message), color = colors.textSecondary) },
             confirmButton = {
                 TextButton(onClick = {
                     showDiscardConfirm = false
                     onDiscardWorkout()
                 }) {
-                    Text("Discard", color = colors.destructiveRed, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.discard), color = colors.destructiveRed, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDiscardConfirm = false }) {
-                    Text("Cancel", color = colors.textSecondary)
+                    Text(stringResource(R.string.cancel), color = colors.textSecondary)
                 }
             }
         )

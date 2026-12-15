@@ -1,5 +1,6 @@
 package com.carbonlift.app.ui.screens.exercise
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,11 +44,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.Exercise
 import com.carbonlift.app.data.model.ExerciseType
 import com.carbonlift.app.data.model.MuscleGroup
@@ -55,9 +59,10 @@ import com.carbonlift.app.data.model.SetType
 import com.carbonlift.app.data.model.UnitFormatter
 import com.carbonlift.app.data.model.UserPreferences
 import com.carbonlift.app.data.model.WorkoutWithExercises
+import com.carbonlift.app.data.model.localizedName
+import com.carbonlift.app.ui.components.CarbonLiftModalSheet
 import com.carbonlift.app.ui.components.DateFormatters
 import com.carbonlift.app.ui.components.EquipmentChipBadge
-import com.carbonlift.app.ui.components.CarbonLiftModalSheet
 import com.carbonlift.app.ui.components.LineChartPoint
 import com.carbonlift.app.ui.components.MuscleBodyPair
 import com.carbonlift.app.ui.components.SheetMenuCard
@@ -66,26 +71,26 @@ import com.carbonlift.app.ui.components.SmoothLineChart
 import com.carbonlift.app.ui.components.rememberGifImageLoader
 import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
 
-private enum class SummaryRange(val label: String, val days: Long?) {
-    THREE_MONTHS("Last 3 months", 90),
-    SIX_MONTHS("Last 6 months", 180),
-    ONE_YEAR("Last year", 365),
-    ALL_TIME("All time", null)
+private enum class SummaryRange(@StringRes val labelRes: Int, val days: Long?) {
+    THREE_MONTHS(R.string.last_3_months, 90),
+    SIX_MONTHS(R.string.last_6_months, 180),
+    ONE_YEAR(R.string.last_year, 365),
+    ALL_TIME(R.string.all_time, null)
 }
 
-internal enum class SummaryMetric(val label: String) {
-    HEAVIEST_WEIGHT("Heaviest Weight"),
-    ONE_REP_MAX("One Rep Max"),
-    BEST_SET_VOLUME("Best Set Volume"),
-    TOTAL_VOLUME("Total Volume"),
-    MAX_REPS("Max Reps"),
-    TOTAL_REPS("Total Reps"),
-    LOWEST_ASSISTANCE("Lowest Assistance"),
-    LONGEST_DURATION("Longest Duration"),
-    TOTAL_DURATION("Total Duration"),
-    LONGEST_DISTANCE("Longest Distance"),
-    BEST_PACE("Best Pace (min/dist)"),
-    BEST_WORK("Best Set Work")
+internal enum class SummaryMetric(@StringRes val labelRes: Int) {
+    HEAVIEST_WEIGHT(R.string.heaviest_weight),
+    ONE_REP_MAX(R.string.one_rep_max),
+    BEST_SET_VOLUME(R.string.best_set_volume),
+    TOTAL_VOLUME(R.string.total_volume),
+    MAX_REPS(R.string.max_reps),
+    TOTAL_REPS(R.string.total_reps),
+    LOWEST_ASSISTANCE(R.string.lowest_assistance),
+    LONGEST_DURATION(R.string.longest_duration),
+    TOTAL_DURATION(R.string.total_duration),
+    LONGEST_DISTANCE(R.string.longest_distance),
+    BEST_PACE(R.string.best_pace_min_dist),
+    BEST_WORK(R.string.best_set_work)
 }
 
 internal data class ChartSessionEntry(
@@ -127,6 +132,7 @@ fun ExerciseSummaryScreen(
     onEditCustomExercise: (Long) -> Unit,
     onDeleteCustomExercise: (Long) -> Unit
 ) {
+    val context = LocalContext.current
     val colors = LocalCarbonLiftColors.current
     val imageLoader = rememberGifImageLoader()
 
@@ -136,7 +142,7 @@ fun ExerciseSummaryScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = colors.textPrimary)
             }
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Exercise not found", color = colors.textSecondary)
+                Text(stringResource(R.string.exercise_not_found), color = colors.textSecondary)
             }
         }
         return
@@ -197,10 +203,10 @@ fun ExerciseSummaryScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
             }
             Text(
-                text = exercise.name,
+                text = exercise.localizedName,
                 color = colors.textPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -208,7 +214,7 @@ fun ExerciseSummaryScreen(
             )
             if (exercise.isCustom && !exercise.isDeleted) {
                 IconButton(onClick = { showCustomMenu = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "Options", tint = colors.textPrimary)
+                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.options), tint = colors.textPrimary)
                 }
             }
         }
@@ -231,7 +237,7 @@ fun ExerciseSummaryScreen(
                         AsyncImage(
                             model = exercise.imageUri,
                             imageLoader = imageLoader,
-                            contentDescription = exercise.name,
+                            contentDescription = exercise.localizedName,
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -249,7 +255,7 @@ fun ExerciseSummaryScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = exercise.name,
+                            text = exercise.localizedName,
                             color = colors.textPrimary,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
@@ -259,20 +265,20 @@ fun ExerciseSummaryScreen(
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Primary: ${exercise.primaryMuscle.displayName}",
+                        text = stringResource(R.string.primary_muscle_value, stringResource(exercise.primaryMuscle.displayNameRes)),
                         color = colors.textSecondary,
                         fontSize = 14.sp
                     )
                     if (exercise.secondaryMuscles.isNotEmpty()) {
                         Text(
-                            text = "Secondary: ${exercise.secondaryMuscles.joinToString(", ") { it.displayName }}",
+                            text = stringResource(R.string.secondary_muscle_value, exercise.secondaryMuscles.joinToString(", ") { context.getString(it.displayNameRes) }),
                             color = colors.textSecondary,
                             fontSize = 14.sp
                         )
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Type: ${exercise.exerciseType.displayName}",
+                        text = stringResource(R.string.type_value, stringResource(exercise.exerciseType.displayNameRes)),
                         color = colors.textTertiary,
                         fontSize = 12.sp
                     )
@@ -316,7 +322,7 @@ fun ExerciseSummaryScreen(
                             }
                         } else {
                             Text(
-                                text = "No sessions in range",
+                                text = stringResource(R.string.no_sessions_in_range),
                                 color = colors.textPrimary,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -330,7 +336,7 @@ fun ExerciseSummaryScreen(
                                     .padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(selectedRange.label, color = colors.primaryBlue, fontSize = 14.sp)
+                                Text(stringResource(selectedRange.labelRes), color = colors.primaryBlue, fontSize = 14.sp)
                                 Icon(Icons.Default.ArrowDropDown, null, tint = colors.primaryBlue)
                             }
                             DropdownMenu(
@@ -340,7 +346,7 @@ fun ExerciseSummaryScreen(
                             ) {
                                 SummaryRange.entries.forEach { r ->
                                     DropdownMenuItem(
-                                        text = { Text(r.label, color = colors.textPrimary) },
+                                        text = { Text(stringResource(r.labelRes), color = colors.textPrimary) },
                                         onClick = {
                                             selectedRange = r
                                             showRangeDropdown = false
@@ -371,7 +377,7 @@ fun ExerciseSummaryScreen(
                                     .padding(horizontal = 14.dp, vertical = 8.dp)
                             ) {
                                 Text(
-                                    text = metric.label,
+                                    text = stringResource(metric.labelRes),
                                     color = if (isSelected) Color.White else colors.textPrimary,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium
@@ -386,7 +392,7 @@ fun ExerciseSummaryScreen(
             // Personal Records Section (Page 36)
             item {
                 val prRows = remember(allSessions, exercise.exerciseType, preferences) {
-                    computePersonalRecordRows(exercise.exerciseType, allSessions, preferences)
+                    computePersonalRecordRows(context, exercise.exerciseType, allSessions, preferences)
                 }
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -397,7 +403,7 @@ fun ExerciseSummaryScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("Personal Records", color = colors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.personal_records), color = colors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Spacer(Modifier.height(10.dp))
                     prRows.forEach { (label, value) ->
@@ -423,13 +429,13 @@ fun ExerciseSummaryScreen(
                     }
                     if (repRecords.isNotEmpty()) {
                         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                            Text("Set Records", color = colors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.set_records), color = colors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.height(10.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
                             ) {
-                                Text("Reps", color = colors.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(80.dp))
-                                Text("Personal Best", color = colors.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.reps), color = colors.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(80.dp))
+                                Text(stringResource(R.string.personal_best), color = colors.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             }
                             repRecords.forEach { (reps, bestText) ->
                                 Row(
@@ -454,7 +460,7 @@ fun ExerciseSummaryScreen(
             SheetMenuCard {
                 SheetMenuItem(
                     icon = Icons.Default.Edit,
-                    label = "Edit Exercise",
+                    label = stringResource(R.string.edit_exercise),
                     onClick = {
                         showCustomMenu = false
                         onEditCustomExercise(exercise.id)
@@ -463,7 +469,7 @@ fun ExerciseSummaryScreen(
                 HorizontalDivider(color = colors.divider)
                 SheetMenuItem(
                     icon = Icons.Default.Delete,
-                    label = "Delete Exercise",
+                    label = stringResource(R.string.delete_exercise),
                     isDestructive = true,
                     onClick = {
                         showCustomMenu = false
@@ -478,19 +484,19 @@ fun ExerciseSummaryScreen(
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             containerColor = colors.sheetSurface,
-            title = { Text("Delete Exercise?", color = colors.textPrimary) },
-            text = { Text("Delete \"${exercise.name}\"?", color = colors.textSecondary) },
+            title = { Text(stringResource(R.string.delete_exercise_question), color = colors.textPrimary) },
+            text = { Text(stringResource(R.string.confirm_delete, exercise.localizedName), color = colors.textSecondary) },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteConfirm = false
                     onDeleteCustomExercise(exercise.id)
                 }) {
-                    Text("Delete", color = colors.destructiveRed, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.action_delete), color = colors.destructiveRed, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel", color = colors.textSecondary)
+                    Text(stringResource(R.string.cancel), color = colors.textSecondary)
                 }
             }
         )
@@ -576,6 +582,7 @@ private fun computeSessionMetricValue(
     }
 }
 
+@Composable
 private fun formatMetricValue(metric: SummaryMetric, value: Float, prefs: UserPreferences): String {
     return when (metric) {
         SummaryMetric.HEAVIEST_WEIGHT, SummaryMetric.ONE_REP_MAX,
@@ -583,7 +590,7 @@ private fun formatMetricValue(metric: SummaryMetric, value: Float, prefs: UserPr
             "${UnitFormatter.formatNumber(value.toDouble())} ${prefs.weightUnit.label}"
         SummaryMetric.LOWEST_ASSISTANCE ->
             "-${UnitFormatter.formatNumber(value.toDouble())} ${prefs.weightUnit.label}"
-        SummaryMetric.MAX_REPS, SummaryMetric.TOTAL_REPS -> "${value.toInt()} reps"
+        SummaryMetric.MAX_REPS, SummaryMetric.TOTAL_REPS -> stringResource(R.string.rep_count, value.toInt())
         SummaryMetric.LONGEST_DURATION, SummaryMetric.TOTAL_DURATION -> UnitFormatter.formatDurationShort(value.toInt())
         SummaryMetric.LONGEST_DISTANCE -> "${UnitFormatter.formatNumber(value.toDouble())} ${prefs.distanceUnit.shortLabel}"
         SummaryMetric.BEST_PACE -> "${UnitFormatter.formatNumber(value.toDouble())} min/${prefs.distanceUnit.shortLabel}"
@@ -607,12 +614,13 @@ private fun formatMetricShortAxis(metric: SummaryMetric, value: Float, prefs: Us
 }
 
 private fun computePersonalRecordRows(
+    context: android.content.Context,
     type: ExerciseType,
     sessions: List<Pair<WorkoutWithExercises, List<com.carbonlift.app.data.model.WorkoutSet>>>,
     prefs: UserPreferences
 ): List<Pair<String, String>> {
     val allSets = sessions.flatMap { it.second }
-    if (allSets.isEmpty()) return listOf("No records yet" to "-")
+    if (allSets.isEmpty()) return listOf(context.getString(R.string.no_records_yet) to "-")
     return when (type) {
         ExerciseType.WEIGHT_AND_REPS, ExerciseType.WEIGHTED_BODYWEIGHT -> {
             val heaviest = allSets.maxOfOrNull { it.weightKg ?: 0.0 } ?: 0.0
@@ -622,20 +630,20 @@ private fun computePersonalRecordRows(
                 s.sumOf { (it.weightKg ?: 0.0) * (it.reps ?: 0) }
             } ?: 0.0
             listOf(
-                "Heaviest Weight" to UnitFormatter.formatWeight(heaviest, prefs.weightUnit),
-                "Best 1RM" to UnitFormatter.formatWeight(best1Rm, prefs.weightUnit),
-                "Best Set Volume" to (bestSet?.let {
+                context.getString(R.string.heaviest_weight) to UnitFormatter.formatWeight(heaviest, prefs.weightUnit),
+                context.getString(R.string.best_1rm) to UnitFormatter.formatWeight(best1Rm, prefs.weightUnit),
+                context.getString(R.string.best_set_volume) to (bestSet?.let {
                     "${UnitFormatter.formatWeight(it.weightKg ?: 0.0, prefs.weightUnit)} × ${it.reps ?: 0}"
                 } ?: "-"),
-                "Best Session Volume" to UnitFormatter.formatVolume(bestSessionVol, prefs.weightUnit)
+                context.getString(R.string.best_session_volume) to UnitFormatter.formatVolume(bestSessionVol, prefs.weightUnit)
             )
         }
         ExerciseType.BODYWEIGHT_REPS -> {
             val maxReps = allSets.maxOfOrNull { it.reps ?: 0 } ?: 0
             val bestSessionReps = sessions.maxOfOrNull { (_, s) -> s.sumOf { it.reps ?: 0 } } ?: 0
             listOf(
-                "Max Reps (Single Set)" to "$maxReps reps",
-                "Best Session Reps" to "$bestSessionReps reps"
+                context.getString(R.string.max_reps_single_set) to context.getString(R.string.rep_count, maxReps),
+                context.getString(R.string.best_session_reps) to context.getString(R.string.rep_count, bestSessionReps)
             )
         }
         ExerciseType.ASSISTED_BODYWEIGHT -> {
@@ -643,17 +651,17 @@ private fun computePersonalRecordRows(
             val maxReps = allSets.maxOfOrNull { it.reps ?: 0 } ?: 0
             val bestSessionReps = sessions.maxOfOrNull { (_, s) -> s.sumOf { it.reps ?: 0 } } ?: 0
             listOf(
-                "Lowest Assistance" to "-${UnitFormatter.formatWeight(minAssist, prefs.weightUnit)}",
-                "Max Reps" to "$maxReps reps",
-                "Best Session Reps" to "$bestSessionReps reps"
+                context.getString(R.string.lowest_assistance) to "-${UnitFormatter.formatWeight(minAssist, prefs.weightUnit)}",
+                context.getString(R.string.max_reps) to context.getString(R.string.rep_count, maxReps),
+                context.getString(R.string.best_session_reps) to context.getString(R.string.rep_count, bestSessionReps)
             )
         }
         ExerciseType.DURATION -> {
             val longest = allSets.maxOfOrNull { it.durationSeconds ?: 0 } ?: 0
             val total = sessions.maxOfOrNull { (_, s) -> s.sumOf { it.durationSeconds ?: 0 } } ?: 0
             listOf(
-                "Longest Duration" to UnitFormatter.formatDurationShort(longest),
-                "Best Session Duration" to UnitFormatter.formatDurationShort(total)
+                context.getString(R.string.longest_duration) to UnitFormatter.formatDurationShort(longest),
+                context.getString(R.string.best_session_duration) to UnitFormatter.formatDurationShort(total)
             )
         }
         ExerciseType.DURATION_AND_WEIGHT -> {
@@ -663,9 +671,9 @@ private fun computePersonalRecordRows(
                 UnitFormatter.calculateDurationWeightWork(it.weightKg ?: 0.0, it.durationSeconds ?: 0)
             }
             listOf(
-                "Heaviest Weight" to UnitFormatter.formatWeight(heaviest, prefs.weightUnit),
-                "Longest Duration" to UnitFormatter.formatDurationShort(longest),
-                "Best Set Work" to (bestSet?.let {
+                context.getString(R.string.heaviest_weight) to UnitFormatter.formatWeight(heaviest, prefs.weightUnit),
+                context.getString(R.string.longest_duration) to UnitFormatter.formatDurationShort(longest),
+                context.getString(R.string.best_set_work) to (bestSet?.let {
                     "${UnitFormatter.formatWeight(it.weightKg ?: 0.0, prefs.weightUnit)} · ${UnitFormatter.formatDurationShort(it.durationSeconds ?: 0)}"
                 } ?: "-")
             )
@@ -677,9 +685,9 @@ private fun computePersonalRecordRows(
                 UnitFormatter.calculateSpeedKmh(it.distanceKm ?: 0.0, it.durationSeconds ?: 0)
             }
             listOf(
-                "Longest Distance" to "${UnitFormatter.formatNumber(UnitFormatter.kmToDisplay(longestDist, prefs.distanceUnit))} ${prefs.distanceUnit.shortLabel}",
-                "Longest Duration" to UnitFormatter.formatDurationShort(longestDur),
-                "Fastest Pace" to (fastestSet?.let {
+                context.getString(R.string.longest_distance) to "${UnitFormatter.formatNumber(UnitFormatter.kmToDisplay(longestDist, prefs.distanceUnit))} ${prefs.distanceUnit.shortLabel}",
+                context.getString(R.string.longest_duration) to UnitFormatter.formatDurationShort(longestDur),
+                context.getString(R.string.fastest_pace) to (fastestSet?.let {
                     UnitFormatter.formatPace(it.distanceKm ?: 0.0, it.durationSeconds ?: 0, prefs.distanceUnit)
                 } ?: "-")
             )
@@ -691,9 +699,9 @@ private fun computePersonalRecordRows(
                 UnitFormatter.calculateCarryWork(it.weightKg ?: 0.0, it.distanceKm ?: 0.0)
             }
             listOf(
-                "Heaviest Weight" to UnitFormatter.formatWeight(heaviest, prefs.weightUnit),
-                "Longest Distance" to "${UnitFormatter.formatNumber(UnitFormatter.kmToDisplay(longestDist, prefs.distanceUnit))} ${prefs.distanceUnit.shortLabel}",
-                "Best Set Work" to (bestSet?.let {
+                context.getString(R.string.heaviest_weight) to UnitFormatter.formatWeight(heaviest, prefs.weightUnit),
+                context.getString(R.string.longest_distance) to "${UnitFormatter.formatNumber(UnitFormatter.kmToDisplay(longestDist, prefs.distanceUnit))} ${prefs.distanceUnit.shortLabel}",
+                context.getString(R.string.best_set_work) to (bestSet?.let {
                     "${UnitFormatter.formatWeight(it.weightKg ?: 0.0, prefs.weightUnit)} · ${UnitFormatter.formatNumber(UnitFormatter.kmToDisplay(it.distanceKm ?: 0.0, prefs.distanceUnit))} ${prefs.distanceUnit.shortLabel}"
                 } ?: "-")
             )

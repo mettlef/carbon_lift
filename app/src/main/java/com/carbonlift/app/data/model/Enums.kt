@@ -1,11 +1,13 @@
 package com.carbonlift.app.data.model
 
+import androidx.annotation.StringRes
+import com.carbonlift.app.R
 import kotlinx.serialization.Serializable
 
 @Serializable
 enum class ExerciseType(
-    val displayName: String,
-    val example: String,
+    @StringRes val displayNameRes: Int,
+    @StringRes val exampleRes: Int,
     val hasWeight: Boolean,
     val hasReps: Boolean,
     val hasDuration: Boolean,
@@ -13,24 +15,24 @@ enum class ExerciseType(
     val weightPrefix: String = ""
 ) {
     WEIGHT_AND_REPS(
-        displayName = "Weight & Reps",
-        example = "Example: Bench Press, Dumbbell Curls",
+        displayNameRes = R.string.weight_reps,
+        exampleRes = R.string.example_bench_press_dumbbell_curls,
         hasWeight = true,
         hasReps = true,
         hasDuration = false,
         hasDistance = false
     ),
     BODYWEIGHT_REPS(
-        displayName = "Bodyweight Reps",
-        example = "Example: Pullups, Sit ups, Burpees",
+        displayNameRes = R.string.bodyweight_reps,
+        exampleRes = R.string.example_pullups_sit_ups_burpees,
         hasWeight = false,
         hasReps = true,
         hasDuration = false,
         hasDistance = false
     ),
     WEIGHTED_BODYWEIGHT(
-        displayName = "Weighted Bodyweight",
-        example = "Example: Weighted Pull Ups, Weighted Dips",
+        displayNameRes = R.string.weighted_bodyweight,
+        exampleRes = R.string.example_weighted,
         hasWeight = true,
         hasReps = true,
         hasDuration = false,
@@ -38,8 +40,8 @@ enum class ExerciseType(
         weightPrefix = "+"
     ),
     ASSISTED_BODYWEIGHT(
-        displayName = "Assisted Bodyweight",
-        example = "Example: Assisted Pullups, Assisted Dips",
+        displayNameRes = R.string.assisted_bodyweight,
+        exampleRes = R.string.example_assisted,
         hasWeight = true,
         hasReps = true,
         hasDuration = false,
@@ -47,32 +49,32 @@ enum class ExerciseType(
         weightPrefix = "-"
     ),
     DURATION(
-        displayName = "Duration",
-        example = "Example: Planks, Yoga, Stretching",
+        displayNameRes = R.string.duration,
+        exampleRes = R.string.example_planks_yoga_stretching,
         hasWeight = false,
         hasReps = false,
         hasDuration = true,
         hasDistance = false
     ),
     DURATION_AND_WEIGHT(
-        displayName = "Duration & Weight",
-        example = "Example: Weighted Plank, Wall Sit",
+        displayNameRes = R.string.duration_weight,
+        exampleRes = R.string.example_weighted_plank_wall_sit,
         hasWeight = true,
         hasReps = false,
         hasDuration = true,
         hasDistance = false
     ),
     DISTANCE_AND_DURATION(
-        displayName = "Distance & Duration",
-        example = "Example: Running, Cycling, Rowing",
+        displayNameRes = R.string.distance_duration,
+        exampleRes = R.string.example_running_cycling_rowing,
         hasWeight = false,
         hasReps = false,
         hasDuration = true,
         hasDistance = true
     ),
     WEIGHT_AND_DISTANCE(
-        displayName = "Weight & Distance",
-        example = "Example: Farmers Walk, Suitcase Carry",
+        displayNameRes = R.string.weight_distance,
+        exampleRes = R.string.example_farmers_walk_suitcase_carry,
         hasWeight = true,
         hasReps = false,
         hasDuration = false,
@@ -81,61 +83,61 @@ enum class ExerciseType(
 }
 
 @Serializable
-enum class Equipment(val displayName: String) {
-    NONE("None"),
-    BARBELL("Barbell"),
-    DUMBBELL("Dumbbell"),
-    KETTLEBELL("Kettlebell"),
-    MACHINE("Machine"),
-    CABLE_MACHINE("Cable Machine"),
-    PLATE("Plate"),
-    RESISTANCE_BAND("Resistance Band"),
-    SUSPENSION_BAND("Suspension Band"),
-    OTHER("Other")
+enum class Equipment(@StringRes val displayNameRes: Int) {
+    NONE(R.string.equipment_none),
+    BARBELL(R.string.barbell),
+    DUMBBELL(R.string.dumbbell),
+    KETTLEBELL(R.string.kettlebell),
+    MACHINE(R.string.machine),
+    CABLE_MACHINE(R.string.cable_machine),
+    PLATE(R.string.plate),
+    RESISTANCE_BAND(R.string.resistance_band),
+    SUSPENSION_BAND(R.string.suspension_band),
+    OTHER(R.string.other)
 }
 
 @Serializable
-enum class RadarCategory(val displayName: String) {
-    BACK("Back"),
-    CHEST("Chest"),
-    CORE("Core"),
-    SHOULDERS("Shoulders"),
-    ARMS("Arms"),
-    LEGS("Legs")
+enum class RadarCategory(@StringRes val displayNameRes: Int) {
+    BACK(R.string.muscle_back),
+    CHEST(R.string.chest),
+    CORE(R.string.core),
+    SHOULDERS(R.string.shoulders),
+    ARMS(R.string.arms),
+    LEGS(R.string.legs)
 }
 
 @Serializable
 enum class MuscleGroup(
-    val displayName: String,
+    @StringRes val displayNameRes: Int,
     val isUpperBody: Boolean,
     val radarCategory: RadarCategory?
 ) {
-    ABDOMINALS("Abdominals", true, RadarCategory.CORE),
-    ABDUCTORS("Abductors", false, RadarCategory.LEGS),
-    ADDUCTORS("Adductors", false, RadarCategory.LEGS),
-    BICEPS("Biceps", true, RadarCategory.ARMS),
-    CALVES("Calves", false, RadarCategory.LEGS),
-    CARDIO("Cardio", false, null),
-    CHEST("Chest", true, RadarCategory.CHEST),
-    FOREARMS("Forearms", true, RadarCategory.ARMS),
-    FULL_BODY("Full Body", true, null),
-    GLUTES("Glutes", false, RadarCategory.LEGS),
-    HAMSTRINGS("Hamstrings", false, RadarCategory.LEGS),
-    LATS("Lats", true, RadarCategory.BACK),
-    LOWER_BACK("Lower Back", true, RadarCategory.BACK),
-    NECK("Neck", true, RadarCategory.SHOULDERS),
-    QUADRICEPS("Quadriceps", false, RadarCategory.LEGS),
-    SHOULDERS("Shoulders", true, RadarCategory.SHOULDERS),
-    TRAPS("Traps", true, RadarCategory.BACK),
-    TRICEPS("Triceps", true, RadarCategory.ARMS),
-    UPPER_BACK("Upper Back", true, RadarCategory.BACK),
-    OTHER("Other", false, null)
+    ABDOMINALS(R.string.abdominals, true, RadarCategory.CORE),
+    ABDUCTORS(R.string.abductors, false, RadarCategory.LEGS),
+    ADDUCTORS(R.string.adductors, false, RadarCategory.LEGS),
+    BICEPS(R.string.biceps, true, RadarCategory.ARMS),
+    CALVES(R.string.calves, false, RadarCategory.LEGS),
+    CARDIO(R.string.cardio, false, null),
+    CHEST(R.string.chest, true, RadarCategory.CHEST),
+    FOREARMS(R.string.forearms, true, RadarCategory.ARMS),
+    FULL_BODY(R.string.full_body, true, null),
+    GLUTES(R.string.glutes, false, RadarCategory.LEGS),
+    HAMSTRINGS(R.string.hamstrings, false, RadarCategory.LEGS),
+    LATS(R.string.lats, true, RadarCategory.BACK),
+    LOWER_BACK(R.string.lower_back, true, RadarCategory.BACK),
+    NECK(R.string.neck, true, RadarCategory.SHOULDERS),
+    QUADRICEPS(R.string.quadriceps, false, RadarCategory.LEGS),
+    SHOULDERS(R.string.shoulders, true, RadarCategory.SHOULDERS),
+    TRAPS(R.string.traps, true, RadarCategory.BACK),
+    TRICEPS(R.string.triceps, true, RadarCategory.ARMS),
+    UPPER_BACK(R.string.upper_back, true, RadarCategory.BACK),
+    OTHER(R.string.other, false, null)
 }
 
 @Serializable
-enum class SetType(val badge: String, val label: String) {
-    WARMUP("W", "Warm Up Set"),
-    NORMAL("1", "Normal Set")
+enum class SetType(val badge: String, @StringRes val labelRes: Int) {
+    WARMUP("W", R.string.warm_up_set),
+    NORMAL("1", R.string.normal_set)
 }
 
 @Serializable
@@ -145,9 +147,9 @@ enum class WeightUnit(val label: String) {
 }
 
 @Serializable
-enum class DistanceUnit(val shortLabel: String, val fullLabel: String) {
-    KM("km", "kilometers"),
-    MILES("mi", "miles")
+enum class DistanceUnit(val shortLabel: String, @StringRes val fullLabelRes: Int) {
+    KM("km", R.string.kilometers),
+    MILES("mi", R.string.miles)
 }
 
 @Serializable
@@ -157,30 +159,30 @@ enum class MeasurementUnit(val label: String) {
 }
 
 @Serializable
-enum class AppTheme(val label: String) {
-    DARK("Dark"),
-    LIGHT("Light"),
-    SYSTEM("System Default")
+enum class AppTheme(@StringRes val labelRes: Int) {
+    DARK(R.string.dark),
+    LIGHT(R.string.light),
+    SYSTEM(R.string.system_default)
 }
 
 @Serializable
-enum class PreviousWorkoutMode(val label: String) {
-    ANY_WORKOUT("Default (Any Workout)"),
-    SAME_ROUTINE("Same Routine Only")
+enum class PreviousWorkoutMode(@StringRes val labelRes: Int) {
+    ANY_WORKOUT(R.string.default_any_workout),
+    SAME_ROUTINE(R.string.same_routine_only)
 }
 
 @Serializable
-enum class TimerSound(val label: String) {
-    DEFAULT("Default"),
-    BEEP("Beep"),
-    BELL("Gym Bell"),
-    CHIME("Chime")
+enum class TimerSound(@StringRes val labelRes: Int) {
+    DEFAULT(R.string.action_default),
+    BEEP(R.string.beep),
+    BELL(R.string.gym_bell),
+    CHIME(R.string.chime)
 }
 
 @Serializable
-enum class SoundVolume(val label: String, val gain: Int) {
-    OFF("Off", 0),
-    LOW("Low", 35),
-    MEDIUM("Medium", 70),
-    HIGH("High", 100)
+enum class SoundVolume(@StringRes val labelRes: Int, val gain: Int) {
+    OFF(R.string.off, 0),
+    LOW(R.string.low, 35),
+    MEDIUM(R.string.medium, 70),
+    HIGH(R.string.high, 100)
 }

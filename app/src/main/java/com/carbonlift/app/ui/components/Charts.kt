@@ -26,9 +26,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.RadarCategory
 import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
 import kotlin.math.abs
@@ -200,7 +202,7 @@ fun SmoothLineChart(
                 .height(150.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text("No data yet", color = colors.textTertiary, fontSize = 14.sp)
+            Text(stringResource(R.string.no_data_yet), color = colors.textTertiary, fontSize = 14.sp)
         }
         return
     }
@@ -487,7 +489,7 @@ fun MuscleRadarChart(
         fun AxisLabel(category: RadarCategory, modifier: Modifier) {
             val isSelected = selectedCategory == category
             Text(
-                text = category.displayName,
+                text = stringResource(category.displayNameRes),
                 color = if (isSelected) colors.primaryBlue else colors.textSecondary,
                 fontSize = 12.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,

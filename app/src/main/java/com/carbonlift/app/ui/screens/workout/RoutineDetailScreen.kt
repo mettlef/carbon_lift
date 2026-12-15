@@ -39,17 +39,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.ExerciseType
 import com.carbonlift.app.data.model.RoutineExerciseItem
 import com.carbonlift.app.data.model.RoutineWithExercises
 import com.carbonlift.app.data.model.SetType
 import com.carbonlift.app.data.model.UnitFormatter
 import com.carbonlift.app.data.model.UserPreferences
-import com.carbonlift.app.ui.components.ExerciseAvatar
+import com.carbonlift.app.data.model.localizedName
 import com.carbonlift.app.ui.components.CarbonLiftModalSheet
+import com.carbonlift.app.ui.components.ExerciseAvatar
 import com.carbonlift.app.ui.components.SheetMenuCard
 import com.carbonlift.app.ui.components.SheetMenuItem
 import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
@@ -84,10 +87,10 @@ fun RoutineDetailScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
             }
             Text(
-                text = "Routine",
+                text = stringResource(R.string.routine),
                 color = colors.textPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -95,7 +98,7 @@ fun RoutineDetailScreen(
             )
             if (routine != null) {
                 IconButton(onClick = { showMenu = true }) {
-                    Icon(Icons.Default.MoreHoriz, contentDescription = "Options", tint = colors.textPrimary)
+                    Icon(Icons.Default.MoreHoriz, contentDescription = stringResource(R.string.options), tint = colors.textPrimary)
                 }
             }
         }
@@ -103,7 +106,7 @@ fun RoutineDetailScreen(
 
         if (routine == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Routine not found", color = colors.textSecondary)
+                Text(stringResource(R.string.routine_not_found), color = colors.textSecondary)
             }
             return@Column
         }
@@ -130,7 +133,7 @@ fun RoutineDetailScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue)
                     ) {
                         Text(
-                            text = "Start Routine",
+                            text = stringResource(R.string.start_routine),
                             color = Color.White,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold
@@ -142,14 +145,14 @@ fun RoutineDetailScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Exercises",
+                            text = stringResource(R.string.exercises),
                             color = colors.textSecondary,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            text = "Edit Routine",
+                            text = stringResource(R.string.edit_routine),
                             color = colors.primaryBlue,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
@@ -174,7 +177,7 @@ fun RoutineDetailScreen(
             SheetMenuCard {
                 SheetMenuItem(
                     icon = Icons.Default.Edit,
-                    label = "Edit Routine",
+                    label = stringResource(R.string.edit_routine),
                     onClick = {
                         showMenu = false
                         onEditRoutine(routine)
@@ -183,7 +186,7 @@ fun RoutineDetailScreen(
                 HorizontalDivider(color = colors.divider)
                 SheetMenuItem(
                     icon = Icons.Default.Close,
-                    label = "Delete Routine",
+                    label = stringResource(R.string.delete_routine),
                     isDestructive = true,
                     onClick = {
                         showMenu = false
@@ -198,20 +201,20 @@ fun RoutineDetailScreen(
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             containerColor = colors.sheetSurface,
-            title = { Text("Delete Routine?", color = colors.textPrimary) },
-            text = { Text("Delete \"${routine.name}\" permanently?", color = colors.textSecondary) },
+            title = { Text(stringResource(R.string.delete_routine_question), color = colors.textPrimary) },
+            text = { Text(stringResource(R.string.confirm_permanent_delete, routine.name), color = colors.textSecondary) },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteConfirm = false
                     onDeleteRoutine(routine.id)
                     onBack()
                 }) {
-                    Text("Delete", color = colors.destructiveRed, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.action_delete), color = colors.destructiveRed, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel", color = colors.textSecondary)
+                    Text(stringResource(R.string.cancel), color = colors.textSecondary)
                 }
             }
         )
@@ -243,7 +246,7 @@ private fun ReadOnlyRoutineExerciseBlock(
             ExerciseAvatar(exercise = item.exercise, size = 38.dp)
             Spacer(Modifier.width(12.dp))
             Text(
-                text = item.exercise.name,
+                text = item.exercise.localizedName,
                 color = colors.primaryBlue,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold
@@ -258,7 +261,7 @@ private fun ReadOnlyRoutineExerciseBlock(
                 Icon(Icons.Outlined.Timer, null, tint = colors.textSecondary, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = "Rest Timer: ${UnitFormatter.formatDurationShort(item.restTimerSeconds)}",
+                    text = stringResource(R.string.rest_timer_value, UnitFormatter.formatDurationShort(item.restTimerSeconds)),
                     color = colors.textSecondary,
                     fontSize = 13.sp
                 )
@@ -289,14 +292,14 @@ private fun ReadOnlyRoutineExerciseBlock(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp)
         ) {
-            Text("SET", color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(56.dp))
+            Text(stringResource(R.string.set_header), color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(56.dp))
             if (type.hasWeight) {
                 val wLabel = "${type.weightPrefix}${preferences.weightUnit.label.uppercase()}"
                 Text(wLabel, color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             }
             if (type.hasReps) {
                 Text(
-                    text = if (hasRange) "REP RANGE" else "REPS",
+                    text = if (hasRange) stringResource(R.string.rep_range_header) else stringResource(R.string.reps_header),
                     color = colors.textTertiary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -307,7 +310,7 @@ private fun ReadOnlyRoutineExerciseBlock(
                 Text(preferences.distanceUnit.shortLabel.uppercase(), color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             }
             if (type.hasDuration) {
-                Text("TIME", color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.time_header), color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             }
         }
 

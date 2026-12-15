@@ -194,7 +194,7 @@ object CalendarWidgetUpdater {
         workoutDates: Set<LocalDate>
     ): WidgetCalendarModel {
         val orderedDays = (0..6).map { firstDayOfWeek.plus(it.toLong()) }
-        val weekdayHeaders = orderedDays.map { it.getDisplayName(TextStyle.NARROW, Locale.US) }
+        val weekdayHeaders = orderedDays.map { it.getDisplayName(TextStyle.NARROW, Locale.getDefault()) }
         val monthTitle = month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())
 
         val firstDay = month.atDay(1)

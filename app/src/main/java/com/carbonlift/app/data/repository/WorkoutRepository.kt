@@ -1,9 +1,10 @@
 package com.carbonlift.app.data.repository
 
 import androidx.room.withTransaction
+import com.carbonlift.app.R
 import com.carbonlift.app.data.local.BodyMeasurementEntity
-import com.carbonlift.app.data.local.ExerciseEntity
 import com.carbonlift.app.data.local.CarbonLiftDatabase
+import com.carbonlift.app.data.local.ExerciseEntity
 import com.carbonlift.app.data.local.RoutineEntity
 import com.carbonlift.app.data.local.RoutineExerciseEntity
 import com.carbonlift.app.data.local.RoutineExerciseRelation
@@ -55,6 +56,7 @@ data class PreviousExerciseLookup(
 )
 
 class WorkoutRepository(
+    private val resources: android.content.res.Resources,
     private val db: CarbonLiftDatabase,
     private val onWorkoutsChanged: () -> Unit = {}
 ) {
@@ -203,7 +205,7 @@ class WorkoutRepository(
                 RoutineEntity(
                     id = id,
                     folderId = folderId,
-                    name = name.trim().ifEmpty { "My Routine" },
+                    name = name.trim().ifEmpty { resources.getString(R.string.my_routine) },
                     sortOrder = sortOrder
                 )
             )
@@ -339,7 +341,7 @@ class WorkoutRepository(
             val workoutId = workoutDao.insertWorkout(
                 WorkoutEntity(
                     id = workout.id,
-                    name = workout.name.trim().ifEmpty { "Workout" },
+                    name = workout.name.trim().ifEmpty { resources.getString(R.string.workout) },
                     routineId = workout.routineId,
                     startedAtMillis = workout.startedAtMillis,
                     endedAtMillis = workout.endedAtMillis,
@@ -530,15 +532,15 @@ class WorkoutRepository(
             HevyCsvImporter.looksLikeCsv(cleaned) -> {
                 val summary = importHevyCsv(cleaned)
                 if (summary.workoutsImported == 0 && summary.workoutsSkippedDuplicates > 0) {
-                    "All ${summary.workoutsSkippedDuplicates} workouts from this Hevy CSV are already imported."
+                    resources.getString(R.string.already_imported, summary.workoutsSkippedDuplicates)
                 } else {
                     buildString {
-                        append("Imported ${summary.workoutsImported} workouts (${summary.setsImported} sets)")
+                        append(resources.getString(R.string.imported_counts, summary.workoutsImported, summary.setsImported))
                         if (summary.customExercisesCreated > 0) {
-                            append(", ${summary.customExercisesCreated} custom exercises added")
+                            append(resources.getString(R.string.added_exercises, summary.customExercisesCreated))
                         }
                         if (summary.workoutsSkippedDuplicates > 0) {
-                            append(", ${summary.workoutsSkippedDuplicates} duplicates skipped")
+                            append(resources.getString(R.string.skipped_duplicates, summary.workoutsSkippedDuplicates))
                         }
                         append(".")
                     }
@@ -546,18 +548,22 @@ class WorkoutRepository(
             }
             cleaned.startsWith("{") -> {
                 importBackupJson(cleaned)
-                "Backup imported successfully."
+                resources.getString(R.string.backup_imported_successfully)
             }
             else -> throw IllegalArgumentException(
-                "Unsupported file format. Please select a CarbonLift backup (.json) or Hevy export (.csv)."
+                resources.getString(R.string.unsupported_import_file)
             )
         }
     }
 
     suspend fun importHevyCsv(rawCsv: String): CsvImportSummary {
-        val parsedWorkouts = HevyCsvImporter.parseHevyCsv(rawCsv)
+        val parsedWorkouts = try {
+            HevyCsvImporter.parseHevyCsv(rawCsv)
+        } catch (error: CsvFormatException) {
+            throw IllegalArgumentException(resources.getString(error.messageId, *error.arguments), error)
+        }
         if (parsedWorkouts.isEmpty()) {
-            throw IllegalArgumentException("No workouts found in the Hevy CSV file.")
+            throw IllegalArgumentException(resources.getString(R.string.empty_hevy_file))
         }
 
         // Gather all sets per exercise title across the entire CSV so type inference is global per exercise.
@@ -649,7 +655,7 @@ class WorkoutRepository(
             }
 
             for (workout in parsedWorkouts) {
-                val cleanName = workout.title.trim().ifEmpty { "Workout" }
+                val cleanName = workout.title.trim().ifEmpty { resources.getString(R.string.workout) }
                 val sig = Triple(cleanName, workout.startedAtMillis, workout.endedAtMillis)
                 if (!existingSignatures.add(sig)) {
                     workoutsSkipped++

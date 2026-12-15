@@ -42,15 +42,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.SetType
 import com.carbonlift.app.data.model.UnitFormatter
 import com.carbonlift.app.data.model.UserPreferences
+import com.carbonlift.app.data.model.localizedName
 import com.carbonlift.app.ui.CarbonLiftViewModel.RoutineDraftState
 import com.carbonlift.app.ui.CarbonLiftViewModel.RoutineExerciseDraft
 import com.carbonlift.app.ui.CarbonLiftViewModel.RoutineSetDraft
@@ -98,10 +101,10 @@ fun RoutineEditorScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             TextButton(onClick = onCancel) {
-                Text("Cancel", color = colors.primaryBlue, fontSize = 15.sp)
+                Text(stringResource(R.string.cancel), color = colors.primaryBlue, fontSize = 15.sp)
             }
             Text(
-                text = if (draft.routineId == 0L) "Create Routine" else "Edit Routine",
+                text = if (draft.routineId == 0L) stringResource(R.string.create_routine) else stringResource(R.string.edit_routine),
                 color = colors.textPrimary,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -118,7 +121,7 @@ fun RoutineEditorScreen(
                 ),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
             ) {
-                Text("Save", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.save), color = Color.White, fontWeight = FontWeight.SemiBold)
             }
         }
         HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
@@ -142,7 +145,7 @@ fun RoutineEditorScreen(
                         cursorBrush = SolidColor(colors.primaryBlue),
                         decorationBox = { inner ->
                             if (draft.title.isEmpty()) {
-                                Text("Routine title", color = colors.textTertiary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.routine_title), color = colors.textTertiary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                             }
                             inner()
                         },
@@ -169,7 +172,7 @@ fun RoutineEditorScreen(
                         )
                         Spacer(Modifier.height(14.dp))
                         Text(
-                            text = "Get started by adding an exercise to your routine.",
+                            text = stringResource(R.string.empty_routine_hint),
                             color = colors.textSecondary,
                             fontSize = 14.sp,
                             textAlign = TextAlign.Center
@@ -185,7 +188,7 @@ fun RoutineEditorScreen(
                         ) {
                             Icon(Icons.Default.Add, null, tint = Color.White)
                             Spacer(Modifier.width(8.dp))
-                            Text("Add exercise", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.add_exercise_action), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -267,7 +270,7 @@ fun RoutineEditorScreen(
                     ) {
                         Icon(Icons.Default.Add, null, tint = Color.White)
                         Spacer(Modifier.width(8.dp))
-                        Text("Add exercise", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.add_exercise_action), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -340,7 +343,7 @@ fun RoutineEditorScreen(
     // Duration Picker for TIME column
     activeDurationTarget?.let { (exId, set) ->
         DurationPickerSheet(
-            title = "Set Duration",
+            title = stringResource(R.string.set_duration),
             initialSeconds = set.durationSecondsInput ?: 60,
             onConfirm = { sec ->
                 onUpdateDraft { d ->
@@ -393,14 +396,14 @@ private fun RoutineExerciseEditorBlock(
                 ExerciseAvatar(exercise = exDraft.exercise, size = 40.dp)
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    text = exDraft.exercise.name,
+                    text = exDraft.exercise.localizedName,
                     color = colors.primaryBlue,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }
             IconButton(onClick = onMoreClick) {
-                Icon(Icons.Default.MoreVert, contentDescription = "Exercise options", tint = colors.textSecondary)
+                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.exercise_options), tint = colors.textSecondary)
             }
         }
 
@@ -420,8 +423,8 @@ private fun RoutineExerciseEditorBlock(
                 Icon(Icons.Outlined.Timer, null, tint = colors.textSecondary, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = if (exDraft.restTimerSeconds <= 0) "Rest: OFF"
-                    else "Rest: ${UnitFormatter.formatDurationShort(exDraft.restTimerSeconds)}",
+                    text = if (exDraft.restTimerSeconds <= 0) stringResource(R.string.rest_off)
+                    else stringResource(R.string.rest_value, UnitFormatter.formatDurationShort(exDraft.restTimerSeconds)),
                     color = colors.textPrimary,
                     fontSize = 13.sp
                 )
@@ -437,7 +440,7 @@ private fun RoutineExerciseEditorBlock(
             ) {
                 Icon(Icons.Outlined.Description, null, tint = colors.textSecondary, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Note", color = colors.textPrimary, fontSize = 13.sp)
+                Text(stringResource(R.string.note_label), color = colors.textPrimary, fontSize = 13.sp)
             }
         }
 
@@ -457,7 +460,7 @@ private fun RoutineExerciseEditorBlock(
                     cursorBrush = SolidColor(colors.primaryBlue),
                     decorationBox = { inner ->
                         if (exDraft.routineNote.isEmpty()) {
-                            Text("Add routine note (persists in all workouts)...", color = colors.textTertiary, fontSize = 13.sp)
+                            Text(stringResource(R.string.routine_note_hint), color = colors.textTertiary, fontSize = 13.sp)
                         }
                         inner()
                     },
@@ -474,7 +477,7 @@ private fun RoutineExerciseEditorBlock(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "SET",
+                text = stringResource(R.string.set_header),
                 color = colors.textTertiary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -500,14 +503,14 @@ private fun RoutineExerciseEditorBlock(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (exDraft.useRepRange) "REP RANGE" else "REPS",
+                        text = if (exDraft.useRepRange) stringResource(R.string.rep_range_header) else stringResource(R.string.reps_header),
                         color = colors.textTertiary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Icon(
                         imageVector = Icons.Default.ArrowDropDown,
-                        contentDescription = "Toggle rep range",
+                        contentDescription = stringResource(R.string.toggle_rep_range),
                         tint = colors.textTertiary,
                         modifier = Modifier.size(16.dp)
                     )
@@ -525,7 +528,7 @@ private fun RoutineExerciseEditorBlock(
             }
             if (type.hasDuration) {
                 Text(
-                    text = "TIME",
+                    text = stringResource(R.string.time_header),
                     color = colors.textTertiary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -634,7 +637,7 @@ private fun RoutineExerciseEditorBlock(
                 .padding(vertical = 10.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text("+ Add Set", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.add_set_button), color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
         }
     }
 }

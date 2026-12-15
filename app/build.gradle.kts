@@ -39,6 +39,12 @@ android {
     buildFeatures {
         compose = true
     }
+    // Exercise search needs both languages even when the device uses only one.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
 }
 
 dependencies {

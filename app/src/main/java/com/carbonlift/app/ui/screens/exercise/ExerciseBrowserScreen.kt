@@ -37,6 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,18 +50,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.Equipment
 import com.carbonlift.app.data.model.Exercise
 import com.carbonlift.app.data.model.MuscleGroup
+import com.carbonlift.app.data.model.localizedName
+import com.carbonlift.app.ui.components.CarbonLiftModalSheet
 import com.carbonlift.app.ui.components.EquipmentIconBadge
 import com.carbonlift.app.ui.components.ExerciseAvatar
-import com.carbonlift.app.ui.components.CarbonLiftModalSheet
 import com.carbonlift.app.ui.components.MuscleAvatarBadge
 import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
 
@@ -88,92 +93,9 @@ internal fun resolveSelectedExercises(
     return selectedIds.mapNotNull { byId[it] }
 }
 
-private val SEARCH_SYNONYMS = mapOf(
-    "db" to "dumbbell",
-    "bb" to "barbell",
-    "ez" to "ez bar",
-    "ohp" to "overhead press",
-    "rdl" to "romanian deadlift",
-    "sldl" to "stiff legged deadlift",
-    "bi" to "biceps",
-    "bis" to "biceps",
-    "tri" to "triceps",
-    "tris" to "triceps",
-    "abs" to "abdominals",
-    "quad" to "quadriceps",
-    "quads" to "quadriceps",
-    "ham" to "hamstrings",
-    "hams" to "hamstrings",
-    "delt" to "shoulders",
-    "delts" to "shoulders",
-    "pec" to "chest",
-    "pecs" to "chest",
-    "cable" to "cable machine",
-    "pulldown" to "lat pulldown",
-    "calf" to "calves",
-    "trap" to "traps"
-)
-
-private fun normalizeSearchText(s: String): String =
-    s.lowercase()
-        .replace('(', ' ')
-        .replace(')', ' ')
-        .replace('-', ' ')
-        .replace('/', ' ')
-        .replace(Regex("\\s+"), " ")
-        .trim()
-
-private fun scoreExerciseMatch(ex: Exercise, rawQuery: String): Int {
-    val normQuery = normalizeSearchText(rawQuery)
-    if (normQuery.isEmpty()) return 1
-
-    val rawTokens = normQuery.split(" ").filter { it.isNotBlank() }
-    val expandedTokens = rawTokens.flatMap { tok ->
-        val syn = SEARCH_SYNONYMS[tok]
-        if (syn != null) listOf(syn) else listOf(tok)
-    }
-
-    val normName = normalizeSearchText(ex.name)
-    val normPrimary = normalizeSearchText(ex.primaryMuscle.displayName)
-    val normSecondary = ex.secondaryMuscles.joinToString(" ") { normalizeSearchText(it.displayName) }
-    val normEq = normalizeSearchText(ex.equipment.displayName)
-    val haystack = "$normName $normPrimary $normSecondary $normEq"
-
-    // Every query token (or its synonym) must appear in haystack
-    for (i in rawTokens.indices) {
-        val rawTok = rawTokens[i]
-        val syn = SEARCH_SYNONYMS[rawTok]
-        val matchesRaw = haystack.contains(rawTok)
-        val matchesSyn = syn != null && haystack.contains(syn)
-        if (!matchesRaw && !matchesSyn) return 0
-    }
-
-    var score = 10
-    if (normName == normQuery) score += 1000
-    if (normName.startsWith(normQuery)) score += 500
-    val nameWords = normName.split(" ")
-    if (nameWords.any { it.startsWith(normQuery) }) score += 250
-    if (normName.contains(normQuery)) score += 160
-
-    // All tokens inside exercise name directly
-    val allInName = expandedTokens.all { tok -> normName.contains(tok) } ||
-        rawTokens.all { tok -> normName.contains(tok) }
-    if (allInName) score += 140
-
-    // Prefix boost per token
-    rawTokens.forEach { tok ->
-        val t = SEARCH_SYNONYMS[tok] ?: tok
-        if (nameWords.any { it.startsWith(t) }) score += 45
-        if (normPrimary.contains(t)) score += 20
-        if (normEq.contains(t)) score += 15
-    }
-
-    if (ex.lastUsedAt > 0L) score += 25
-    if (ex.isCustom) score += 10
-    // Slightly prefer concise canonical names on ties
-    score -= (ex.name.length / 6)
-    return score.coerceAtLeast(1)
-}
+private fun Exercise.matchesFilters(equipmentFilter: Equipment?, muscle: MuscleGroup?): Boolean =
+    (equipmentFilter == null || equipment == equipmentFilter) &&
+        (muscle == null || primaryMuscle == muscle || muscle in secondaryMuscles)
 
 @Composable
 fun ExerciseBrowserScreen(
@@ -187,6 +109,7 @@ fun ExerciseBrowserScreen(
     onAddSelected: (List<Exercise>) -> Unit = {},
     onReplaceSelected: (Exercise) -> Unit = {}
 ) {
+    val searchLabels = rememberSearchLabels()
     val colors = LocalCarbonLiftColors.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var selectedEquipmentName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -208,28 +131,29 @@ fun ExerciseBrowserScreen(
     var showEquipmentSheet by remember { mutableStateOf(false) }
     var showMuscleSheet by remember { mutableStateOf(false) }
 
-    fun matchesEquipmentAndMuscle(ex: Exercise): Boolean {
-        val matchesEq = selectedEquipment == null || ex.equipment == selectedEquipment
-        val matchesMuscle = selectedMuscle == null ||
-            ex.primaryMuscle == selectedMuscle ||
-            selectedMuscle in ex.secondaryMuscles
-        return matchesEq && matchesMuscle
-    }
-
     val isSearchingOrFiltering = searchQuery.isNotBlank() || selectedEquipment != null || selectedMuscle != null
-
-    val rankedResults = remember(allExercises, searchQuery, selectedEquipment, selectedMuscle) {
-        if (!isSearchingOrFiltering) emptyList()
+    val alphabeticExercises = remember(allExercises) {
+        val collator = java.text.Collator.getInstance()
+        allExercises.sortedWith(compareBy(collator) { it.localizedName })
+    }
+    val searchIndex = remember(alphabeticExercises, searchLabels) {
+        alphabeticExercises.map { ExerciseSearchEntry(it, searchLabels) }
+    }
+    val matches = remember(searchIndex, searchQuery) {
+        if (searchQuery.isBlank()) alphabeticExercises
         else {
-            allExercises
-                .filter(::matchesEquipmentAndMuscle)
-                .mapNotNull { ex ->
-                    val score = scoreExerciseMatch(ex, searchQuery)
-                    if (score > 0) ex to score else null
-                }
-                .sortedWith(compareByDescending<Pair<Exercise, Int>> { it.second }.thenBy { it.first.name })
-                .map { it.first }
+            val query = ExerciseQuery(searchQuery)
+            searchIndex.mapNotNull { entry ->
+                val score = entry.score(query)
+                if (score > 0) entry.exercise to score else null
+            }.sortedByDescending { it.second }.map { it.first }
         }
+    }
+    val rankedResults = remember(matches, selectedEquipment, selectedMuscle) {
+        matches.filter { it.matchesFilters(selectedEquipment, selectedMuscle) }
+    }
+    LaunchedEffect(searchQuery, selectedEquipment, selectedMuscle) {
+        if (isSearchingOrFiltering) listState.scrollToItem(0)
     }
 
     val filteredRecent = remember(recentExercises) { recentExercises.take(12) }
@@ -259,10 +183,10 @@ fun ExerciseBrowserScreen(
             ) {
                 if (mode == ExerciseBrowserMode.DIRECTORY) {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
                     }
                     Text(
-                        text = "Exercises",
+                        text = stringResource(R.string.exercises),
                         color = colors.textPrimary,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -270,10 +194,10 @@ fun ExerciseBrowserScreen(
                     )
                 } else {
                     TextButton(onClick = onBack) {
-                        Text("Cancel", color = colors.primaryBlue, fontSize = 15.sp)
+                        Text(stringResource(R.string.cancel), color = colors.primaryBlue, fontSize = 15.sp)
                     }
                     Text(
-                        text = if (mode == ExerciseBrowserMode.REPLACE_SINGLE) "Replace Exercise" else "Add Exercise",
+                        text = if (mode == ExerciseBrowserMode.REPLACE_SINGLE) stringResource(R.string.replace_exercise) else stringResource(R.string.add_exercise),
                         color = colors.textPrimary,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -282,7 +206,7 @@ fun ExerciseBrowserScreen(
                     )
                 }
                 TextButton(onClick = onCreateExercise) {
-                    Text("Create", color = colors.primaryBlue, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.create), color = colors.primaryBlue, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 }
             }
 
@@ -306,7 +230,7 @@ fun ExerciseBrowserScreen(
                     cursorBrush = SolidColor(colors.primaryBlue),
                     decorationBox = { inner ->
                         if (searchQuery.isEmpty()) {
-                            Text("Search exercise (e.g. bench, db curl, cable)", color = colors.textSecondary, fontSize = 14.sp)
+                            Text(stringResource(R.string.exercise_search_hint), color = colors.textSecondary, fontSize = 14.sp)
                         }
                         inner()
                     },
@@ -315,7 +239,7 @@ fun ExerciseBrowserScreen(
                 if (searchQuery.isNotEmpty()) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Clear",
+                        contentDescription = stringResource(R.string.clear),
                         tint = colors.textSecondary,
                         modifier = Modifier
                             .size(18.dp)
@@ -332,13 +256,13 @@ fun ExerciseBrowserScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 FilterButtonChip(
-                    label = selectedEquipment?.displayName ?: "All Equipment",
+                    label = selectedEquipment?.let { stringResource(it.displayNameRes) } ?: stringResource(R.string.all_equipment),
                     active = selectedEquipment != null,
                     onClick = { showEquipmentSheet = true },
                     modifier = Modifier.weight(1f)
                 )
                 FilterButtonChip(
-                    label = selectedMuscle?.displayName ?: "All Muscles",
+                    label = selectedMuscle?.let { stringResource(it.displayNameRes) } ?: stringResource(R.string.all_muscles),
                     active = selectedMuscle != null,
                     onClick = { showMuscleSheet = true },
                     modifier = Modifier.weight(1f)
@@ -351,7 +275,7 @@ fun ExerciseBrowserScreen(
                 contentPadding = PaddingValues(bottom = if (selectedOrder.isNotEmpty()) 88.dp else 24.dp)
             ) {
                 if (isSearchingOrFiltering) {
-                    item { SectionHeader("Results (${rankedResults.size})") }
+                    item { SectionHeader(stringResource(R.string.results_count, rankedResults.size)) }
                     if (rankedResults.isEmpty()) {
                         item {
                             Box(
@@ -360,7 +284,7 @@ fun ExerciseBrowserScreen(
                                     .padding(32.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("No matching exercises found", color = colors.textSecondary, fontSize = 14.sp)
+                                Text(stringResource(R.string.no_matching_exercises_found), color = colors.textSecondary, fontSize = 14.sp)
                             }
                         }
                     } else {
@@ -376,7 +300,7 @@ fun ExerciseBrowserScreen(
                     }
                 } else {
                     if (filteredRecent.isNotEmpty()) {
-                        item { SectionHeader("Recent Exercises") }
+                        item { SectionHeader(stringResource(R.string.recent_exercises)) }
                         items(filteredRecent, key = { "recent_${it.id}" }) { ex ->
                             ExerciseRow(
                                 exercise = ex,
@@ -389,7 +313,7 @@ fun ExerciseBrowserScreen(
                     }
 
                     if (customExercises.isNotEmpty()) {
-                        item { SectionHeader("Custom Exercises (${customExercises.size})") }
+                        item { SectionHeader(stringResource(R.string.custom_exercises_count, customExercises.size)) }
                         items(customExercises, key = { "custom_${it.id}" }) { ex ->
                             ExerciseRow(
                                 exercise = ex,
@@ -401,8 +325,8 @@ fun ExerciseBrowserScreen(
                         }
                     }
 
-                    item { SectionHeader("All Exercises (${allExercises.size})") }
-                    items(allExercises, key = { "all_${it.id}" }) { ex ->
+                    item { SectionHeader(stringResource(R.string.all_exercises_count, allExercises.size)) }
+                    items(alphabeticExercises, key = { "all_${it.id}" }) { ex ->
                         ExerciseRow(
                             exercise = ex,
                             mode = mode,
@@ -432,7 +356,7 @@ fun ExerciseBrowserScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue)
             ) {
                 Text(
-                    text = "Add $count ${if (count == 1) "exercise" else "exercises"}",
+                    text = pluralStringResource(R.plurals.add_exercises, count, count),
                     color = Color.White,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold
@@ -444,13 +368,9 @@ fun ExerciseBrowserScreen(
     // Equipment Filter Sheet (Page 11 with distinct custom icons)
     if (showEquipmentSheet) {
         var tempEq by remember(selectedEquipment) { mutableStateOf(selectedEquipment) }
-        val previewCount = allExercises.count { ex ->
-            (tempEq == null || ex.equipment == tempEq) &&
-                (selectedMuscle == null || ex.primaryMuscle == selectedMuscle || selectedMuscle in ex.secondaryMuscles) &&
-                (searchQuery.isBlank() || scoreExerciseMatch(ex, searchQuery) > 0)
-        }
+        val previewCount = matches.count { it.matchesFilters(tempEq, selectedMuscle) }
 
-        CarbonLiftModalSheet(onDismiss = { showEquipmentSheet = false }, title = "Equipment") {
+        CarbonLiftModalSheet(onDismiss = { showEquipmentSheet = false }, title = stringResource(R.string.equipment)) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 modifier = Modifier
@@ -474,7 +394,7 @@ fun ExerciseBrowserScreen(
                         EquipmentIconBadge(equipment = eq, size = 36.dp)
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = eq.displayName,
+                            text = stringResource(eq.displayNameRes),
                             color = colors.textPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
@@ -500,7 +420,7 @@ fun ExerciseBrowserScreen(
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = colors.surfaceElevated)
                 ) {
-                    Text("Clear Filters", color = colors.textPrimary)
+                    Text(stringResource(R.string.clear_filters), color = colors.textPrimary)
                 }
                 Button(
                     onClick = {
@@ -511,7 +431,7 @@ fun ExerciseBrowserScreen(
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue)
                 ) {
-                    Text("Show $previewCount results", color = Color.White)
+                    Text(pluralStringResource(R.plurals.show_result_count, previewCount, previewCount), color = Color.White)
                 }
             }
         }
@@ -520,13 +440,9 @@ fun ExerciseBrowserScreen(
     // Muscle Filter Sheet (Page 12)
     if (showMuscleSheet) {
         var tempMuscle by remember(selectedMuscle) { mutableStateOf(selectedMuscle) }
-        val previewCount = allExercises.count { ex ->
-            (selectedEquipment == null || ex.equipment == selectedEquipment) &&
-                (tempMuscle == null || ex.primaryMuscle == tempMuscle || tempMuscle in ex.secondaryMuscles) &&
-                (searchQuery.isBlank() || scoreExerciseMatch(ex, searchQuery) > 0)
-        }
+        val previewCount = matches.count { it.matchesFilters(selectedEquipment, tempMuscle) }
 
-        CarbonLiftModalSheet(onDismiss = { showMuscleSheet = false }, title = "Muscle Group") {
+        CarbonLiftModalSheet(onDismiss = { showMuscleSheet = false }, title = stringResource(R.string.muscle_group)) {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 modifier = Modifier
@@ -550,7 +466,7 @@ fun ExerciseBrowserScreen(
                         MuscleAvatarBadge(muscle = m, modifier = Modifier.size(34.dp))
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = m.displayName,
+                            text = stringResource(m.displayNameRes),
                             color = colors.textPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
@@ -576,7 +492,7 @@ fun ExerciseBrowserScreen(
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = colors.surfaceElevated)
                 ) {
-                    Text("Clear Filters", color = colors.textPrimary)
+                    Text(stringResource(R.string.clear_filters), color = colors.textPrimary)
                 }
                 Button(
                     onClick = {
@@ -587,7 +503,7 @@ fun ExerciseBrowserScreen(
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue)
                 ) {
-                    Text("Show $previewCount results", color = Color.White)
+                    Text(pluralStringResource(R.plurals.show_result_count, previewCount, previewCount), color = Color.White)
                 }
             }
         }
@@ -654,7 +570,7 @@ private fun ExerciseRow(
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = exercise.name,
+                text = exercise.localizedName,
                 color = colors.textPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
@@ -664,7 +580,7 @@ private fun ExerciseRow(
             Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = exercise.primaryMuscle.displayName,
+                    text = stringResource(exercise.primaryMuscle.displayNameRes),
                     color = colors.textSecondary,
                     fontSize = 13.sp
                 )
@@ -676,7 +592,7 @@ private fun ExerciseRow(
                             .background(colors.surfaceElevated)
                             .padding(horizontal = 6.dp, vertical = 1.dp)
                     ) {
-                        Text("Custom", color = colors.textSecondary, fontSize = 10.sp)
+                        Text(stringResource(R.string.custom), color = colors.textSecondary, fontSize = 10.sp)
                     }
                 }
             }
@@ -684,14 +600,14 @@ private fun ExerciseRow(
         if (mode == ExerciseBrowserMode.DIRECTORY) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Open",
+                contentDescription = stringResource(R.string.action_open),
                 tint = colors.textSecondary
             )
         } else {
             IconButton(onClick = onInfoClick) {
                 Icon(
                     imageVector = Icons.Default.Info,
-                    contentDescription = "Exercise Info",
+                    contentDescription = stringResource(R.string.exercise_info),
                     tint = colors.textSecondary,
                     modifier = Modifier.size(20.dp)
                 )

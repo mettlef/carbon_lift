@@ -74,6 +74,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -88,12 +89,14 @@ import androidx.compose.ui.unit.sp
 import coil.ImageLoader
 import coil.compose.AsyncImage
 import coil.imageLoader
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.Equipment
 import com.carbonlift.app.data.model.Exercise
 import com.carbonlift.app.data.model.PrRecordDetail
 import com.carbonlift.app.data.model.SetType
 import com.carbonlift.app.data.model.UnitFormatter
 import com.carbonlift.app.data.model.WeightUnit
+import com.carbonlift.app.data.model.localizedName
 import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -119,7 +122,7 @@ fun ExerciseAvatar(
             AsyncImage(
                 model = exercise.imageUri,
                 imageLoader = context.imageLoader,
-                contentDescription = exercise.name,
+                contentDescription = exercise.localizedName,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(size)
@@ -128,7 +131,7 @@ fun ExerciseAvatar(
                     .border(0.5.dp, colors.divider, CircleShape)
             )
         } else {
-            val initials = exercise.name
+            val initials = exercise.localizedName
                 .split(" ", "(", "-")
                 .filter { it.isNotBlank() }
                 .take(2)
@@ -175,7 +178,7 @@ fun ExerciseAvatar(
             ) {
                 Icon(
                     imageVector = Icons.Default.Check,
-                    contentDescription = "Selected",
+                    contentDescription = stringResource(R.string.selected),
                     tint = Color.White,
                     modifier = Modifier.size(11.dp)
                 )
@@ -327,7 +330,7 @@ fun NewRecordBottomSheet(
     onDismiss: () -> Unit
 ) {
     val colors = LocalCarbonLiftColors.current
-    CarbonLiftModalSheet(onDismiss = onDismiss, title = "New Record") {
+    CarbonLiftModalSheet(onDismiss = onDismiss, title = stringResource(R.string.new_record)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -361,7 +364,7 @@ fun NewRecordBottomSheet(
                         )
                         Spacer(Modifier.width(12.dp))
                         Text(
-                            text = item.badge.label,
+                            text = stringResource(item.badge.labelRes),
                             color = colors.textPrimary,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
@@ -415,7 +418,7 @@ fun SetTypeBadge(
         if (hasPr) {
             Icon(
                 imageVector = Icons.Default.EmojiEvents,
-                contentDescription = "Personal Record",
+                contentDescription = stringResource(R.string.personal_record),
                 tint = colors.warmupAmber,
                 modifier = Modifier.size(18.dp)
             )
@@ -441,25 +444,25 @@ fun SetTypeSelectorSheet(
     onDismiss: () -> Unit
 ) {
     val colors = LocalCarbonLiftColors.current
-    CarbonLiftModalSheet(onDismiss = onDismiss, title = "Select Set Type") {
+    CarbonLiftModalSheet(onDismiss = onDismiss, title = stringResource(R.string.select_set_type)) {
         SheetMenuCard {
             SheetMenuItem(
                 leadingText = "W",
                 leadingColor = colors.warmupAmber,
-                label = "Warm Up Set",
+                label = stringResource(R.string.warm_up_set),
                 onClick = { onSelectWarmup(); onDismiss() }
             )
             HorizontalDivider(color = colors.divider)
             SheetMenuItem(
                 leadingText = "1",
                 leadingColor = colors.textPrimary,
-                label = "Normal Set",
+                label = stringResource(R.string.normal_set),
                 onClick = { onSelectNormal(); onDismiss() }
             )
             HorizontalDivider(color = colors.divider)
             SheetMenuItem(
                 icon = Icons.Default.Close,
-                label = "Remove Set",
+                label = stringResource(R.string.remove_set),
                 isDestructive = true,
                 onClick = { onRemoveSet(); onDismiss() }
             )
@@ -482,19 +485,19 @@ fun ExerciseOptionsSheet(
         SheetMenuCard {
             SheetMenuItem(
                 icon = Icons.Outlined.SwapVert,
-                label = "Reorder Exercises",
+                label = stringResource(R.string.reorder_exercises),
                 onClick = { onReorder(); onDismiss() }
             )
             HorizontalDivider(color = colors.divider)
             SheetMenuItem(
                 icon = Icons.Outlined.Sync,
-                label = "Replace Exercise",
+                label = stringResource(R.string.replace_exercise),
                 onClick = { onReplace(); onDismiss() }
             )
             HorizontalDivider(color = colors.divider)
             SheetMenuItem(
                 icon = Icons.Default.Close,
-                label = "Remove Exercise",
+                label = stringResource(R.string.remove_exercise),
                 isDestructive = true,
                 onClick = { onRemove(); onDismiss() }
             )
@@ -515,7 +518,7 @@ fun RestTimerPickerSheet(
     var customSeconds by remember(currentSeconds) { mutableIntStateOf(currentSeconds) }
     var isEditingManual by remember { mutableStateOf(false) }
 
-    CarbonLiftModalSheet(onDismiss = onDismiss, title = "Rest Timer") {
+    CarbonLiftModalSheet(onDismiss = onDismiss, title = stringResource(R.string.rest_timer)) {
         Column(modifier = Modifier.padding(horizontal = 20.dp)) {
             if (isEditingManual) {
                 var editMinutes by remember(customSeconds) { mutableIntStateOf(customSeconds / 60) }
@@ -574,13 +577,13 @@ fun RestTimerPickerSheet(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = if (customSeconds <= 0) "OFF" else UnitFormatter.formatDurationShort(customSeconds),
+                        text = if (customSeconds <= 0) stringResource(R.string.off_upper) else UnitFormatter.formatDurationShort(customSeconds),
                         color = colors.primaryBlue,
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Tap to type",
+                        text = stringResource(R.string.tap_to_type),
                         color = colors.textTertiary,
                         fontSize = 11.sp
                     )
@@ -623,7 +626,7 @@ fun RestTimerPickerSheet(
                             customSeconds = sec
                         },
                         label = {
-                            Text(if (sec == 0) "OFF" else UnitFormatter.formatDurationShort(sec))
+                            Text(if (sec == 0) stringResource(R.string.off_upper) else UnitFormatter.formatDurationShort(sec))
                         },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = colors.primaryBlue,
@@ -648,7 +651,7 @@ fun RestTimerPickerSheet(
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue)
             ) {
-                Text("Done", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                Text(stringResource(R.string.done), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
             }
         }
     }
@@ -656,7 +659,7 @@ fun RestTimerPickerSheet(
 
 @Composable
 fun DurationPickerSheet(
-    title: String = "Duration",
+    title: String = stringResource(R.string.duration),
     initialSeconds: Int,
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit
@@ -725,7 +728,7 @@ fun DurationPickerSheet(
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue)
             ) {
-                Text("Apply", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                Text(stringResource(R.string.action_apply), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
             }
         }
     }
@@ -746,7 +749,7 @@ private fun StepperColumn(
     val colors = LocalCarbonLiftColors.current
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         IconButton(onClick = onIncrement) {
-            Icon(Icons.Default.Add, contentDescription = "Increase", tint = colors.primaryBlue)
+            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.increase), tint = colors.primaryBlue)
         }
         DurationNumberInput(
             label = label,
@@ -758,7 +761,7 @@ private fun StepperColumn(
             onDone = onDone
         )
         IconButton(onClick = onDecrement) {
-            Icon(Icons.Default.Remove, contentDescription = "Decrease", tint = colors.primaryBlue)
+            Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.decrease), tint = colors.primaryBlue)
         }
     }
 }
@@ -939,29 +942,29 @@ fun PlateCalculatorDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.FitnessCenter, null, tint = colors.primaryBlue)
                 Spacer(Modifier.width(8.dp))
-                Text("Plate Calculator", color = colors.textPrimary)
+                Text(stringResource(R.string.plate_calculator), color = colors.textPrimary)
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Target: ${UnitFormatter.formatNumber(targetWeight)} ${unit.label} (Bar: ${UnitFormatter.formatNumber(barWeight)} ${unit.label})",
+                    stringResource(R.string.plate_target, UnitFormatter.formatNumber(targetWeight), unit.label, UnitFormatter.formatNumber(barWeight), unit.label),
                     color = colors.textSecondary,
                     fontSize = 14.sp
                 )
                 if (targetWeight <= barWeight) {
-                    Text("Empty barbell only", color = colors.textPrimary, fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.empty_barbell_only), color = colors.textPrimary, fontWeight = FontWeight.Medium)
                 } else {
-                    Text("Each side:", color = colors.textPrimary, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.each_side), color = colors.textPrimary, fontWeight = FontWeight.SemiBold)
                     Text(
-                        text = if (platesPerSide.isEmpty()) "None" else platesPerSide.joinToString(" + ") { "${UnitFormatter.formatNumber(it)} ${unit.label}" },
+                        text = if (platesPerSide.isEmpty()) stringResource(R.string.none) else platesPerSide.joinToString(" + ") { "${UnitFormatter.formatNumber(it)} ${unit.label}" },
                         color = colors.primaryBlue,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
                     if (remainingPerSide > 0.05) {
                         Text(
-                            "Remainder per side: ${UnitFormatter.formatNumber(remainingPerSide)} ${unit.label}",
+                            stringResource(R.string.plate_remainder, UnitFormatter.formatNumber(remainingPerSide), unit.label),
                             color = colors.textTertiary,
                             fontSize = 12.sp
                         )
@@ -971,7 +974,7 @@ fun PlateCalculatorDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", color = colors.primaryBlue)
+                Text(stringResource(R.string.close), color = colors.primaryBlue)
             }
         }
     )
@@ -986,7 +989,7 @@ fun EquipmentChipBadge(equipment: Equipment, modifier: Modifier = Modifier) {
             .background(colors.chipBackground)
             .padding(horizontal = 8.dp, vertical = 3.dp)
     ) {
-        Text(equipment.displayName, color = colors.textSecondary, fontSize = 11.sp)
+        Text(stringResource(equipment.displayNameRes), color = colors.textSecondary, fontSize = 11.sp)
     }
 }
 
@@ -1135,20 +1138,21 @@ fun EquipmentIconBadge(
 
 object DateFormatters {
     private val zone = ZoneId.systemDefault()
-    private val fullDateTimeFmt = DateTimeFormatter.ofPattern("EEEE, MMM d, yyyy, h:mm a", Locale.US)
-    private val compactDateTimeFmt = DateTimeFormatter.ofPattern("MMM d, yyyy, h:mm a", Locale.US)
-    private val dateOnlyFmt = DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.US)
-    private val shortDateFmt = DateTimeFormatter.ofPattern("MMM d", Locale.US)
-    private val shortDateYearFmt = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US)
+    private val fullDateTimeFmt get() = DateTimeFormatter.ofPattern(if (Locale.getDefault().language == "de") "EEEE, d. MMM yyyy, HH:mm" else "EEEE, MMM d, yyyy, h:mm a", Locale.getDefault())
+    private val compactDateTimeFmt get() = DateTimeFormatter.ofPattern(if (Locale.getDefault().language == "de") "d. MMM yyyy, HH:mm" else "MMM d, yyyy, h:mm a", Locale.getDefault())
+    private val dateOnlyFmt get() = DateTimeFormatter.ofPattern(if (Locale.getDefault().language == "de") "d. MMMM yyyy" else "MMMM d, yyyy", Locale.getDefault())
+    private val shortDateFmt get() = DateTimeFormatter.ofPattern(if (Locale.getDefault().language == "de") "d. MMM" else "MMM d", Locale.getDefault())
+    private val shortDateYearFmt get() = DateTimeFormatter.ofPattern(if (Locale.getDefault().language == "de") "d. MMM yyyy" else "MMM d, yyyy", Locale.getDefault())
 
+    @Composable
     fun formatRelativeOrDate(millis: Long): String {
         val now = Instant.now().atZone(zone).toLocalDate()
         val then = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
         val days = ChronoUnit.DAYS.between(then, now)
         return when {
-            days == 0L -> "Today"
-            days == 1L -> "Yesterday"
-            days in 2L..6L -> "$days days ago"
+            days == 0L -> stringResource(R.string.today)
+            days == 1L -> stringResource(R.string.yesterday)
+            days in 2L..6L -> stringResource(R.string.days_ago, days)
             then.year == now.year -> then.format(shortDateFmt)
             else -> then.format(shortDateYearFmt)
         }

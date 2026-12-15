@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -64,10 +65,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.carbonlift.app.MediaStorageHelper
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.BodyMeasurement
 import com.carbonlift.app.data.model.MeasurementField
 import com.carbonlift.app.data.model.UnitFormatter
 import com.carbonlift.app.data.model.UserPreferences
+import com.carbonlift.app.data.model.toInputDoubleOrNull
 import com.carbonlift.app.ui.components.DateFormatters
 import com.carbonlift.app.ui.components.LineChartPoint
 import com.carbonlift.app.ui.components.SmoothLineChart
@@ -89,7 +92,7 @@ fun MeasurementsScreen(
 ) {
     val colors = LocalCarbonLiftColors.current
     var selectedField by remember { mutableStateOf(MeasurementField.BODY_WEIGHT) }
-    val ranges = listOf("Last 3 months" to 90L, "Last 6 months" to 180L, "Last year" to 365L, "All time" to 36500L)
+    val ranges = listOf(stringResource(R.string.last_3_months) to 90L, stringResource(R.string.last_6_months) to 180L, stringResource(R.string.last_year) to 365L, stringResource(R.string.all_time) to 36500L)
     var selectedRange by remember { mutableStateOf(ranges[0]) }
     var showDropdown by remember { mutableStateOf(false) }
     var confirmDeleteEntry by remember { mutableStateOf<BodyMeasurement?>(null) }
@@ -129,11 +132,11 @@ fun MeasurementsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
             }
-            Text("Measurements", color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.measurements), color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             IconButton(onClick = onAddMeasurement) {
-                Icon(Icons.Default.Add, contentDescription = "Log Measurement", tint = colors.textPrimary)
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.log_measurement), tint = colors.textPrimary)
             }
         }
         HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
@@ -167,7 +170,7 @@ fun MeasurementsScreen(
                         } else {
                             buildAnnotatedString {
                                 withStyle(SpanStyle(color = colors.textPrimary, fontWeight = FontWeight.SemiBold)) {
-                                    append("No measurements yet")
+                                    append(stringResource(R.string.no_measurements_yet))
                                 }
                             }
                         },
@@ -219,7 +222,7 @@ fun MeasurementsScreen(
                                 .padding(horizontal = 14.dp, vertical = 8.dp)
                         ) {
                             Text(
-                                text = field.label.removePrefix("Body "),
+                                text = stringResource(field.labelRes).removePrefix("Body "),
                                 color = if (selected) Color.White else colors.textPrimary,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium
@@ -231,7 +234,7 @@ fun MeasurementsScreen(
 
             item {
                 Text(
-                    text = "${selectedField.label.removePrefix("Body ")} History",
+                    text = stringResource(R.string.measurement_history, stringResource(selectedField.labelRes).removePrefix("Body ")),
                     color = colors.textPrimary,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold,
@@ -242,7 +245,7 @@ fun MeasurementsScreen(
             if (fieldEntries.isEmpty()) {
                 item {
                     Text(
-                        text = "Tap + above to log your first ${selectedField.label.lowercase()} entry.",
+                        text = stringResource(R.string.first_measurement_prompt, stringResource(selectedField.labelRes)),
                         color = colors.textSecondary,
                         fontSize = 14.sp
                     )
@@ -258,7 +261,7 @@ fun MeasurementsScreen(
                         if (!m.progressPhotoUri.isNullOrBlank()) {
                             AsyncImage(
                                 model = m.progressPhotoUri,
-                                contentDescription = "Progress",
+                                contentDescription = stringResource(R.string.progress),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(36.dp)
@@ -287,19 +290,19 @@ fun MeasurementsScreen(
         AlertDialog(
             onDismissRequest = { confirmDeleteEntry = null },
             containerColor = colors.sheetSurface,
-            title = { Text("Delete Measurement?", color = colors.textPrimary) },
-            text = { Text("Remove this measurement entry?", color = colors.textSecondary) },
+            title = { Text(stringResource(R.string.delete_measurement), color = colors.textPrimary) },
+            text = { Text(stringResource(R.string.remove_this_measurement_entry), color = colors.textSecondary) },
             confirmButton = {
                 TextButton(onClick = {
                     onDeleteMeasurement(entry.id)
                     confirmDeleteEntry = null
                 }) {
-                    Text("Delete", color = colors.destructiveRed, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.action_delete), color = colors.destructiveRed, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDeleteEntry = null }) {
-                    Text("Cancel", color = colors.textSecondary)
+                    Text(stringResource(R.string.cancel), color = colors.textSecondary)
                 }
             }
         )
@@ -335,10 +338,10 @@ fun LogMeasurementScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             TextButton(onClick = onCancel) {
-                Text("Cancel", color = colors.primaryBlue, fontSize = 15.sp)
+                Text(stringResource(R.string.cancel), color = colors.primaryBlue, fontSize = 15.sp)
             }
             Text(
-                text = "Log Measurements",
+                text = stringResource(R.string.log_measurements),
                 color = colors.textPrimary,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -351,7 +354,7 @@ fun LogMeasurementScreen(
                     progressPhotoUri = progressPhotoUri
                 )
                 MeasurementField.entries.forEach { field ->
-                    val raw = inputs[field]?.toDoubleOrNull()
+                    val raw = inputs[field]?.toInputDoubleOrNull()
                     if (raw != null) {
                         val stored = when {
                             field.isWeight -> UnitFormatter.displayToKg(raw, preferences.weightUnit)
@@ -363,7 +366,7 @@ fun LogMeasurementScreen(
                 }
                 onSave(model)
             }) {
-                Text("Save", color = colors.primaryBlue, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.save), color = colors.primaryBlue, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
@@ -394,14 +397,14 @@ fun LogMeasurementScreen(
                         .padding(vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Date", color = colors.textPrimary, fontSize = 15.sp)
+                    Text(stringResource(R.string.date), color = colors.textPrimary, fontSize = 15.sp)
                     Text(DateFormatters.formatLongDate(recordedAtMillis), color = colors.textPrimary, fontSize = 15.sp)
                 }
                 HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
             }
 
             item {
-                Text("Progress Picture", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.progress_picture), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 Box(
                     modifier = Modifier
@@ -418,7 +421,7 @@ fun LogMeasurementScreen(
                     if (!progressPhotoUri.isNullOrBlank()) {
                         AsyncImage(
                             model = progressPhotoUri,
-                            contentDescription = "Progress Picture",
+                            contentDescription = stringResource(R.string.progress_picture),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -426,7 +429,7 @@ fun LogMeasurementScreen(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Default.CameraAlt, null, tint = colors.primaryBlue)
                             Spacer(Modifier.height(4.dp))
-                            Text("Add Picture", color = colors.primaryBlue, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                            Text(stringResource(R.string.add_picture), color = colors.primaryBlue, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                         }
                     }
                 }
@@ -434,7 +437,7 @@ fun LogMeasurementScreen(
             }
 
             item {
-                Text("Measurements", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.measurements), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
 
             items(MeasurementField.entries.toList()) { field ->
@@ -450,7 +453,7 @@ fun LogMeasurementScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${field.label} ($unitLabel)",
+                        text = "${stringResource(field.labelRes)} ($unitLabel)",
                         color = colors.textPrimary,
                         fontSize = 15.sp,
                         modifier = Modifier.weight(1f)

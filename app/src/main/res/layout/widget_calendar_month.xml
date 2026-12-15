@@ -19,7 +19,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="December"
+            android:text="@string/widget_december"
             android:textColor="#FFFFFF"
             android:textSize="18sp"
             android:textStyle="bold"
@@ -44,7 +44,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="M"
+            android:text="@string/widget_mon"
             android:textColor="#8F949F"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -54,7 +54,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="T"
+            android:text="@string/widget_tue"
             android:textColor="#8F949F"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -64,7 +64,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="W"
+            android:text="@string/widget_wed"
             android:textColor="#8F949F"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -74,7 +74,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="T"
+            android:text="@string/widget_thu"
             android:textColor="#8F949F"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -84,7 +84,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="F"
+            android:text="@string/widget_fri"
             android:textColor="#8F949F"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -94,7 +94,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="S"
+            android:text="@string/widget_sat"
             android:textColor="#8F949F"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -104,7 +104,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="S"
+            android:text="@string/widget_sun"
             android:textColor="#8F949F"
             android:textSize="11sp"
             android:textStyle="bold" />

@@ -33,13 +33,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.UnitFormatter
-import com.carbonlift.app.ui.components.DurationPickerSheet
 import com.carbonlift.app.ui.components.CarbonLiftModalSheet
+import com.carbonlift.app.ui.components.DurationPickerSheet
 import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
 
 private enum class ClockTab { TIMER, STOPWATCH }
@@ -111,13 +113,13 @@ fun ClockBottomSheet(
 
     CarbonLiftModalSheet(
         onDismiss = onDismiss,
-        title = "Clock",
+        title = stringResource(R.string.clock),
         trailingAction = {
             IconButton(onClick = {
                 onDismiss()
                 onOpenSoundSettings()
             }) {
-                Icon(Icons.Default.Tune, contentDescription = "Timer Settings", tint = colors.textPrimary)
+                Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.timer_settings), tint = colors.textPrimary)
             }
         }
     ) {
@@ -135,7 +137,7 @@ fun ClockBottomSheet(
                     .background(colors.surfaceElevated)
                     .padding(3.dp)
             ) {
-                listOf(ClockTab.TIMER to "Timer", ClockTab.STOPWATCH to "Stopwatch").forEach { (tab, label) ->
+                listOf(ClockTab.TIMER to stringResource(R.string.timer), ClockTab.STOPWATCH to stringResource(R.string.stopwatch)).forEach { (tab, label) ->
                     val selected = activeTab == tab
                     Box(
                         modifier = Modifier
@@ -227,7 +229,7 @@ fun ClockBottomSheet(
                                 colors = ButtonDefaults.buttonColors(containerColor = colors.surfaceElevated)
                             ) {
                                 Text(
-                                    text = "Reset",
+                                    text = stringResource(R.string.reset),
                                     color = colors.textPrimary,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -242,7 +244,7 @@ fun ClockBottomSheet(
                                 colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue)
                             ) {
                                 Text(
-                                    text = "Resume",
+                                    text = stringResource(R.string.resume),
                                     color = Color.White,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -260,7 +262,7 @@ fun ClockBottomSheet(
                             colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue)
                         ) {
                             Text(
-                                text = if (timerUi.phase == RestTimerPhase.RUNNING) "Pause" else "Start",
+                                text = if (timerUi.phase == RestTimerPhase.RUNNING) stringResource(R.string.pause) else stringResource(R.string.start),
                                 color = Color.White,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -280,7 +282,7 @@ fun ClockBottomSheet(
                 Spacer(Modifier.height(24.dp))
                 if (stopwatchSeconds > 0 && !isStopwatchRunning) {
                     TextButton(onClick = onResetStopwatch) {
-                        Text("Reset", color = colors.textSecondary, fontSize = 15.sp)
+                        Text(stringResource(R.string.reset), color = colors.textSecondary, fontSize = 15.sp)
                     }
                 } else {
                     Spacer(Modifier.height(48.dp))
@@ -297,7 +299,7 @@ fun ClockBottomSheet(
                             shape = RoundedCornerShape(10.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = colors.surfaceElevated)
                         ) {
-                            Text("Reset", color = colors.textPrimary, fontSize = 16.sp)
+                            Text(stringResource(R.string.reset), color = colors.textPrimary, fontSize = 16.sp)
                         }
                     }
                     Button(
@@ -307,7 +309,7 @@ fun ClockBottomSheet(
                         colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue)
                     ) {
                         Text(
-                            text = if (isStopwatchRunning) "Pause" else "Start",
+                            text = if (isStopwatchRunning) stringResource(R.string.pause) else stringResource(R.string.start),
                             color = Color.White,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold
@@ -320,7 +322,7 @@ fun ClockBottomSheet(
 
     if (showCustomPicker) {
         DurationPickerSheet(
-            title = "Set Rest Timer",
+            title = stringResource(R.string.set_rest_timer),
             initialSeconds = targetSeconds,
             onConfirm = { sec -> if (sec > 0) onSetTimerDuration(sec) },
             onDismiss = { showCustomPicker = false }

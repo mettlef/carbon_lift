@@ -61,6 +61,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -68,6 +70,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.ActiveExerciseUiState
 import com.carbonlift.app.data.model.ActiveSetUiState
 import com.carbonlift.app.data.model.ActiveWorkoutSession
@@ -79,6 +82,8 @@ import com.carbonlift.app.data.model.PrRecordDetail
 import com.carbonlift.app.data.model.SetType
 import com.carbonlift.app.data.model.UnitFormatter
 import com.carbonlift.app.data.model.UserPreferences
+import com.carbonlift.app.data.model.localizedName
+import com.carbonlift.app.data.model.toInputDoubleOrNull
 import com.carbonlift.app.ui.components.CompactNumericCell
 import com.carbonlift.app.ui.components.DurationPickerSheet
 import com.carbonlift.app.ui.components.ExerciseAvatar
@@ -149,10 +154,10 @@ fun ActiveWorkoutScreen(
     val unfinishedSetsCount = session.exercises.sumOf { ex -> ex.sets.count { !it.isCompleted } }
     val liveVolumeKg = session.exercises.sumOf { ex ->
         ex.sets.filter { it.isCompleted }.sumOf { s ->
-            val w = s.weightInput.toDoubleOrNull()?.let { UnitFormatter.displayToKg(it, preferences.weightUnit) } ?: 0.0
+            val w = s.weightInput.toInputDoubleOrNull()?.let { UnitFormatter.displayToKg(it, preferences.weightUnit) } ?: 0.0
             val r = s.repsInput.toIntOrNull() ?: 0
             val d = s.durationSecondsInput ?: 0
-            val dist = s.distanceInput.toDoubleOrNull()?.let { UnitFormatter.displayToKm(it, preferences.distanceUnit) } ?: 0.0
+            val dist = s.distanceInput.toInputDoubleOrNull()?.let { UnitFormatter.displayToKm(it, preferences.distanceUnit) } ?: 0.0
             when (ex.exercise.exerciseType) {
                 ExerciseType.WEIGHT_AND_REPS,
                 ExerciseType.WEIGHTED_BODYWEIGHT -> w * r
@@ -191,10 +196,10 @@ fun ActiveWorkoutScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onCollapse) {
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Minimize", tint = colors.textPrimary)
+                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.minimize), tint = colors.textPrimary)
                 }
                 Text(
-                    text = "Log Workout",
+                    text = stringResource(R.string.log_workout),
                     color = colors.textPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -203,7 +208,7 @@ fun ActiveWorkoutScreen(
                 IconButton(onClick = onOpenClock) {
                     Icon(
                         imageVector = Icons.Outlined.Alarm,
-                        contentDescription = "Clock",
+                        contentDescription = stringResource(R.string.clock),
                         tint = if (isRestTimerRunning) colors.primaryBlue else colors.textPrimary
                     )
                 }
@@ -221,7 +226,7 @@ fun ActiveWorkoutScreen(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                     modifier = Modifier.height(36.dp)
                 ) {
-                    Text("Finish", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(stringResource(R.string.finish), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 }
             }
 
@@ -233,7 +238,7 @@ fun ActiveWorkoutScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Duration", color = colors.textSecondary, fontSize = 12.sp)
+                    Text(stringResource(R.string.duration), color = colors.textSecondary, fontSize = 12.sp)
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = UnitFormatter.formatDurationShort(session.elapsedSeconds),
@@ -243,7 +248,7 @@ fun ActiveWorkoutScreen(
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Volume", color = colors.textSecondary, fontSize = 12.sp)
+                    Text(stringResource(R.string.volume), color = colors.textSecondary, fontSize = 12.sp)
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = UnitFormatter.formatVolume(liveVolumeKg, preferences.weightUnit),
@@ -253,7 +258,7 @@ fun ActiveWorkoutScreen(
                     )
                 }
                 Column(modifier = Modifier.weight(0.75f)) {
-                    Text("Sets", color = colors.textSecondary, fontSize = 12.sp)
+                    Text(stringResource(R.string.sets), color = colors.textSecondary, fontSize = 12.sp)
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = completedSetsCount.toString(),
@@ -281,9 +286,9 @@ fun ActiveWorkoutScreen(
                             modifier = Modifier.size(46.dp)
                         )
                         Spacer(Modifier.height(14.dp))
-                        Text("Get started", color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.get_started_action), color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(6.dp))
-                        Text("Add an exercise to start your workout", color = colors.textSecondary, fontSize = 14.sp)
+                        Text(stringResource(R.string.add_an_exercise_to_start_your_workout), color = colors.textSecondary, fontSize = 14.sp)
                         Spacer(Modifier.height(24.dp))
                         Button(
                             onClick = onAddExerciseClick,
@@ -293,7 +298,7 @@ fun ActiveWorkoutScreen(
                         ) {
                             Icon(Icons.Default.Add, null, tint = Color.White)
                             Spacer(Modifier.width(8.dp))
-                            Text("Add Exercise", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.add_exercise), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         }
                         Spacer(Modifier.height(12.dp))
                         Row(
@@ -306,7 +311,7 @@ fun ActiveWorkoutScreen(
                                 shape = RoundedCornerShape(10.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = colors.surfaceElevated)
                             ) {
-                                Text("Settings", color = colors.textPrimary, fontSize = 15.sp)
+                                Text(stringResource(R.string.settings), color = colors.textPrimary, fontSize = 15.sp)
                             }
                             Button(
                                 onClick = { showDiscardConfirm = true },
@@ -314,7 +319,7 @@ fun ActiveWorkoutScreen(
                                 shape = RoundedCornerShape(10.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = colors.surfaceElevated)
                             ) {
-                                Text("Discard Workout", color = colors.destructiveRed, fontSize = 15.sp)
+                                Text(stringResource(R.string.discard_workout_action), color = colors.destructiveRed, fontSize = 15.sp)
                             }
                         }
                     }
@@ -338,7 +343,7 @@ fun ActiveWorkoutScreen(
                                         val details = s.prDetails.ifEmpty {
                                             s.prBadges.map { PrRecordDetail(it, s.weightInput.ifBlank { "-" }) }
                                         }
-                                        activePrSheet = exState.exercise.name to details
+                                        activePrSheet = exState.exercise.localizedName to details
                                     } else {
                                         activeSetTypeTarget = exState.localId to s
                                     }
@@ -366,7 +371,7 @@ fun ActiveWorkoutScreen(
                                 ) {
                                     Icon(Icons.Default.Add, null, tint = Color.White)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Add Exercise", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(R.string.add_exercise), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                                 }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -378,7 +383,7 @@ fun ActiveWorkoutScreen(
                                         shape = RoundedCornerShape(10.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = colors.surfaceElevated)
                                     ) {
-                                        Text("Settings", color = colors.textPrimary, fontSize = 15.sp)
+                                        Text(stringResource(R.string.settings), color = colors.textPrimary, fontSize = 15.sp)
                                     }
                                     Button(
                                         onClick = { showDiscardConfirm = true },
@@ -386,7 +391,7 @@ fun ActiveWorkoutScreen(
                                         shape = RoundedCornerShape(10.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = colors.surfaceElevated)
                                     ) {
-                                        Text("Discard Workout", color = colors.destructiveRed, fontSize = 15.sp)
+                                        Text(stringResource(R.string.discard_workout_action), color = colors.destructiveRed, fontSize = 15.sp)
                                     }
                                 }
                             }
@@ -455,7 +460,7 @@ fun ActiveWorkoutScreen(
                                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
                                 modifier = Modifier.height(38.dp)
                             ) {
-                                Text("Skip", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.skip), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -482,7 +487,7 @@ fun ActiveWorkoutScreen(
                         .border(1.dp, colors.divider, RoundedCornerShape(32.dp))
                         .clickable {
                             onDismissPrBanner()
-                            activePrSheet = banner.exercise.name to banner.details
+                            activePrSheet = banner.exercise.localizedName to banner.details
                         }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -491,7 +496,7 @@ fun ActiveWorkoutScreen(
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = banner.exercise.name,
+                            text = banner.exercise.localizedName,
                             color = colors.textPrimary,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -555,7 +560,7 @@ fun ActiveWorkoutScreen(
 
     activeDurationTarget?.let { (exId, set) ->
         DurationPickerSheet(
-            title = "Set Duration",
+            title = stringResource(R.string.set_duration),
             initialSeconds = set.durationSecondsInput ?: 60,
             onConfirm = { sec ->
                 onUpdateSet(exId, set.localId) { it.copy(durationSecondsInput = sec) }
@@ -578,7 +583,7 @@ fun ActiveWorkoutScreen(
             containerColor = colors.sheetSurface,
             title = {
                 Text(
-                    "Unfinished Sets",
+                    stringResource(R.string.unfinished_sets),
                     color = colors.textPrimary,
                     fontWeight = FontWeight.Bold
                 )
@@ -586,7 +591,10 @@ fun ActiveWorkoutScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "You have $unfinishedSetsCount unfinished ${if (unfinishedSetsCount == 1) "set" else "sets"}. Mark all sets as completed or delete unfinished sets before finishing.",
+                        text = pluralStringResource(
+                            R.plurals.unfinished_prompt,
+                            unfinishedSetsCount, unfinishedSetsCount
+                        ),
                         color = colors.textSecondary,
                         fontSize = 14.sp,
                         lineHeight = 20.sp
@@ -604,7 +612,7 @@ fun ActiveWorkoutScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue)
                     ) {
                         Text(
-                            "Mark All Completed",
+                            stringResource(R.string.mark_all_completed),
                             color = Color.White,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -621,7 +629,7 @@ fun ActiveWorkoutScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = colors.surfaceElevated)
                     ) {
                         Text(
-                            "Delete Unfinished Sets",
+                            stringResource(R.string.delete_unfinished_sets),
                             color = colors.destructiveRed,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -631,7 +639,7 @@ fun ActiveWorkoutScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            "Cancel",
+                            stringResource(R.string.cancel),
                             color = colors.textSecondary,
                             fontWeight = FontWeight.Medium
                         )
@@ -646,19 +654,19 @@ fun ActiveWorkoutScreen(
         AlertDialog(
             onDismissRequest = { showDiscardConfirm = false },
             containerColor = colors.sheetSurface,
-            title = { Text("Discard Workout?", color = colors.textPrimary) },
-            text = { Text("All sets logged in this workout will be lost.", color = colors.textSecondary) },
+            title = { Text(stringResource(R.string.discard_workout_question), color = colors.textPrimary) },
+            text = { Text(stringResource(R.string.discard_workout_message), color = colors.textSecondary) },
             confirmButton = {
                 TextButton(onClick = {
                     showDiscardConfirm = false
                     onDiscardWorkout()
                 }) {
-                    Text("Discard", color = colors.destructiveRed, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.discard), color = colors.destructiveRed, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDiscardConfirm = false }) {
-                    Text("Cancel", color = colors.textSecondary)
+                    Text(stringResource(R.string.cancel), color = colors.textSecondary)
                 }
             }
         )
@@ -705,7 +713,7 @@ private fun ActiveExerciseBlock(
                 ExerciseAvatar(exercise = state.exercise, size = 40.dp)
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    text = state.exercise.name,
+                    text = state.exercise.localizedName,
                     color = colors.primaryBlue,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold
@@ -713,15 +721,15 @@ private fun ActiveExerciseBlock(
             }
             if (preferences.plateCalculatorEnabled && state.exercise.equipment == Equipment.BARBELL && type.hasWeight) {
                 IconButton(onClick = {
-                    val sampleWt = state.sets.firstOrNull()?.weightInput?.toDoubleOrNull()
+                    val sampleWt = state.sets.firstOrNull()?.weightInput?.toInputDoubleOrNull()
                         ?: if (preferences.weightUnit == com.carbonlift.app.data.model.WeightUnit.KG) 60.0 else 135.0
                     onPlateCalcClick(sampleWt)
                 }) {
-                    Icon(Icons.Default.Calculate, contentDescription = "Plate Calculator", tint = colors.textSecondary)
+                    Icon(Icons.Default.Calculate, contentDescription = stringResource(R.string.plate_calculator), tint = colors.textSecondary)
                 }
             }
             IconButton(onClick = onMoreClick) {
-                Icon(Icons.Default.MoreVert, contentDescription = "Exercise options", tint = colors.textSecondary)
+                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.exercise_options), tint = colors.textSecondary)
             }
         }
 
@@ -741,8 +749,8 @@ private fun ActiveExerciseBlock(
                 Icon(Icons.Outlined.Timer, null, tint = colors.textSecondary, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = if (state.restTimerSeconds <= 0) "Rest: OFF"
-                    else "Rest: ${UnitFormatter.formatDurationShort(state.restTimerSeconds)}",
+                    text = if (state.restTimerSeconds <= 0) stringResource(R.string.rest_off)
+                    else stringResource(R.string.rest_value, UnitFormatter.formatDurationShort(state.restTimerSeconds)),
                     color = colors.textPrimary,
                     fontSize = 13.sp
                 )
@@ -757,7 +765,7 @@ private fun ActiveExerciseBlock(
             ) {
                 Icon(Icons.Outlined.Description, null, tint = colors.textSecondary, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Note", color = colors.textPrimary, fontSize = 13.sp)
+                Text(stringResource(R.string.note_label), color = colors.textPrimary, fontSize = 13.sp)
             }
         }
 
@@ -777,7 +785,7 @@ private fun ActiveExerciseBlock(
                             .background(colors.surface)
                             .padding(horizontal = 10.dp, vertical = 8.dp)
                     ) {
-                        Text("Routine Note", color = colors.primaryBlue, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.routine_note_label), color = colors.primaryBlue, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(2.dp))
                         Text(state.routineNote, color = colors.textSecondary, fontSize = 13.sp)
                     }
@@ -790,7 +798,7 @@ private fun ActiveExerciseBlock(
                             .background(colors.surfaceElevated)
                             .padding(horizontal = 10.dp, vertical = 8.dp)
                     ) {
-                        Text("Workout Note", color = colors.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.workout_note), color = colors.textSecondary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(2.dp))
                         BasicTextField(
                             value = state.workoutNote,
@@ -799,7 +807,7 @@ private fun ActiveExerciseBlock(
                             cursorBrush = SolidColor(colors.primaryBlue),
                             decorationBox = { inner ->
                                 if (state.workoutNote.isEmpty()) {
-                                    Text("Add note...", color = colors.textTertiary, fontSize = 13.sp)
+                                    Text(stringResource(R.string.add_note), color = colors.textTertiary, fontSize = 13.sp)
                                 }
                                 inner()
                             },
@@ -819,19 +827,19 @@ private fun ActiveExerciseBlock(
                 .padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("SET", color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(38.dp), textAlign = TextAlign.Center)
-            Text("PREVIOUS", color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1.1f), textAlign = TextAlign.Center)
+            Text(stringResource(R.string.set_header), color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(38.dp), textAlign = TextAlign.Center)
+            Text(stringResource(R.string.previous_header), color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1.1f), textAlign = TextAlign.Center)
             if (type.hasWeight) {
                 Text("${type.weightPrefix}${preferences.weightUnit.label.uppercase()}", color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(0.9f), textAlign = TextAlign.Center)
             }
             if (type.hasReps) {
-                Text("REPS", color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(0.85f), textAlign = TextAlign.Center)
+                Text(stringResource(R.string.reps_header), color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(0.85f), textAlign = TextAlign.Center)
             }
             if (type.hasDistance) {
                 Text(preferences.distanceUnit.shortLabel.uppercase(), color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(0.9f), textAlign = TextAlign.Center)
             }
             if (type.hasDuration) {
-                Text("TIME", color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1.0f), textAlign = TextAlign.Center)
+                Text(stringResource(R.string.time_header), color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1.0f), textAlign = TextAlign.Center)
             }
             if (preferences.rpeTrackingEnabled) {
                 Text("RPE", color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(0.65f), textAlign = TextAlign.Center)
@@ -920,7 +928,7 @@ private fun ActiveExerciseBlock(
                         if (preferences.inlineTimerEnabled && !set.isCompleted) {
                             Icon(
                                 imageVector = if (set.isTimerRunning) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = "Inline Timer",
+                                contentDescription = stringResource(R.string.inline_timer),
                                 tint = colors.primaryBlue,
                                 modifier = Modifier
                                     .size(18.dp)
@@ -957,7 +965,7 @@ private fun ActiveExerciseBlock(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Check,
-                        contentDescription = "Complete Set",
+                        contentDescription = stringResource(R.string.complete_set),
                         tint = if (set.isCompleted) Color.White else colors.textSecondary,
                         modifier = Modifier.size(18.dp)
                     )
@@ -976,7 +984,7 @@ private fun ActiveExerciseBlock(
                 .padding(vertical = 10.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text("+ Add Set", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.add_set_button), color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
         }
     }
 }

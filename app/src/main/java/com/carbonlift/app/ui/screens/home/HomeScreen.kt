@@ -42,18 +42,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.UnitFormatter
 import com.carbonlift.app.data.model.UserPreferences
 import com.carbonlift.app.data.model.WorkoutWithExercises
+import com.carbonlift.app.data.model.localizedName
+import com.carbonlift.app.ui.components.CarbonLiftModalSheet
 import com.carbonlift.app.ui.components.DateFormatters
 import com.carbonlift.app.ui.components.ExerciseAvatar
-import com.carbonlift.app.ui.components.CarbonLiftModalSheet
 import com.carbonlift.app.ui.components.SheetMenuCard
 import com.carbonlift.app.ui.components.SheetMenuItem
 import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
@@ -92,7 +96,7 @@ fun HomeScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Home",
+                text = stringResource(R.string.home),
                 color = colors.textPrimary,
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold
@@ -116,14 +120,14 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "No workouts logged yet",
+                        text = stringResource(R.string.no_workouts_logged_yet),
                         color = colors.textPrimary,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Start an empty workout or pick a routine to see your training log here.",
+                        text = stringResource(R.string.empty_log_hint),
                         color = colors.textSecondary,
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center
@@ -135,7 +139,7 @@ fun HomeScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue),
                         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
                     ) {
-                        Text("Start a Workout", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.start_a_workout), color = Color.White, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -168,7 +172,7 @@ fun HomeScreen(
             SheetMenuCard {
                 SheetMenuItem(
                     icon = Icons.Default.Edit,
-                    label = "Edit Workout",
+                    label = stringResource(R.string.edit_workout),
                     onClick = {
                         menuWorkout = null
                         onEditWorkout(w)
@@ -177,7 +181,7 @@ fun HomeScreen(
                 HorizontalDivider(color = colors.divider)
                 SheetMenuItem(
                     icon = Icons.Default.Close,
-                    label = "Delete Workout",
+                    label = stringResource(R.string.delete_workout),
                     isDestructive = true,
                     onClick = {
                         menuWorkout = null
@@ -192,10 +196,10 @@ fun HomeScreen(
         AlertDialog(
             onDismissRequest = { confirmDeleteWorkout = null },
             containerColor = colors.sheetSurface,
-            title = { Text("Delete Workout?", color = colors.textPrimary) },
+            title = { Text(stringResource(R.string.delete_workout_question), color = colors.textPrimary) },
             text = {
                 Text(
-                    "Are you sure you want to delete \"${w.name}\"? This cannot be undone.",
+                    stringResource(R.string.confirm_delete_workout, w.name),
                     color = colors.textSecondary
                 )
             },
@@ -204,12 +208,12 @@ fun HomeScreen(
                     onDeleteWorkout(w.id)
                     confirmDeleteWorkout = null
                 }) {
-                    Text("Delete", color = colors.destructiveRed, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.action_delete), color = colors.destructiveRed, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDeleteWorkout = null }) {
-                    Text("Cancel", color = colors.textSecondary)
+                    Text(stringResource(R.string.cancel), color = colors.textSecondary)
                 }
             }
         )
@@ -258,7 +262,7 @@ private fun WorkoutFeedCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.MoreHoriz,
-                    contentDescription = "Workout options",
+                    contentDescription = stringResource(R.string.workout_options),
                     tint = colors.textSecondary
                 )
             }
@@ -272,21 +276,21 @@ private fun WorkoutFeedCard(
             horizontalArrangement = Arrangement.spacedBy(32.dp)
         ) {
             StatColumn(
-                label = "Time",
+                label = stringResource(R.string.time),
                 value = UnitFormatter.formatDurationCompact(workout.durationSeconds)
             )
             StatColumn(
-                label = "Volume",
+                label = stringResource(R.string.volume),
                 value = UnitFormatter.formatVolume(workout.totalVolumeKg, preferences.weightUnit)
             )
             Column {
-                Text("Records", color = colors.textSecondary, fontSize = 12.sp)
+                Text(stringResource(R.string.records), color = colors.textSecondary, fontSize = 12.sp)
                 Spacer(Modifier.height(3.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (workout.totalRecords > 0) {
                         Icon(
                             imageVector = Icons.Default.EmojiEvents,
-                            contentDescription = "Records",
+                            contentDescription = stringResource(R.string.records),
                             tint = colors.warmupAmber,
                             modifier = Modifier.size(16.dp)
                         )
@@ -308,7 +312,7 @@ private fun WorkoutFeedCard(
                 items(workout.mediaUris) { uri ->
                     AsyncImage(
                         model = uri,
-                        contentDescription = "Workout media",
+                        contentDescription = stringResource(R.string.workout_media),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .size(92.dp)
@@ -327,7 +331,7 @@ private fun WorkoutFeedCard(
         val preview = workout.exercises.take(3)
         preview.forEach { ex ->
             val completedCount = ex.sets.count { it.isCompleted }.let { if (it == 0) ex.sets.size else it }
-            val setWord = if (completedCount == 1) "set" else "sets"
+            val setWord = if (completedCount == 1) stringResource(R.string.single_set) else stringResource(R.string.multiple_sets)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -337,7 +341,7 @@ private fun WorkoutFeedCard(
                 ExerciseAvatar(exercise = ex.exercise, size = 46.dp)
                 Spacer(Modifier.width(14.dp))
                 Text(
-                    text = "$completedCount $setWord ${ex.exercise.name}",
+                    text = "$completedCount $setWord ${ex.exercise.localizedName}",
                     color = colors.textPrimary,
                     fontSize = 15.sp,
                     maxLines = 1,
@@ -350,7 +354,7 @@ private fun WorkoutFeedCard(
         if (remaining > 0) {
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "See $remaining more ${if (remaining == 1) "exercise" else "exercises"}",
+                text = pluralStringResource(R.plurals.more_exercises, remaining, remaining),
                 color = colors.textSecondary,
                 fontSize = 13.sp,
                 modifier = Modifier.align(Alignment.CenterHorizontally)

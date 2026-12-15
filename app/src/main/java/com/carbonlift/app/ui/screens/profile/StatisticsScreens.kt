@@ -45,10 +45,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.MuscleGroup
 import com.carbonlift.app.data.model.RadarCategory
 import com.carbonlift.app.data.model.UnitFormatter
@@ -113,9 +117,9 @@ fun StatisticsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
             }
-            Text("Statistics", color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.statistics), color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
         HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
 
@@ -126,7 +130,7 @@ fun StatisticsScreen(
         ) {
             item {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    Text("Last 7 days body graph", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.last_7_days_body_graph), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(12.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -144,7 +148,7 @@ fun StatisticsScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Text(
-                                    text = d.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.US),
+                                    text = d.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
                                     color = colors.textSecondary,
                                     fontSize = 11.sp
                                 )
@@ -184,30 +188,30 @@ fun StatisticsScreen(
             }
 
             item {
-                Text("Advanced statistics", color = colors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.advanced_statistics), color = colors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
 
             item {
                 StatNavRow(
                     icon = Icons.AutoMirrored.Outlined.ShowChart,
-                    title = "Set count per muscle group",
-                    subtitle = "Number of sets logged for each muscle group.",
+                    title = stringResource(R.string.set_count_per_muscle_group),
+                    subtitle = stringResource(R.string.set_count_description),
                     onClick = onOpenSetCountPerMuscle
                 )
             }
             item {
                 StatNavRow(
                     icon = Icons.Outlined.Hexagon,
-                    title = "Muscle distribution (Chart)",
-                    subtitle = "Compare your current and previous muscle distributions.",
+                    title = stringResource(R.string.muscle_distribution_chart),
+                    subtitle = stringResource(R.string.muscle_comparison_hint),
                     onClick = onOpenMuscleRadar
                 )
             }
             item {
                 StatNavRow(
                     icon = Icons.Outlined.AccessibilityNew,
-                    title = "Muscle distribution (Body)",
-                    subtitle = "Weekly heat map of muscles worked.",
+                    title = stringResource(R.string.muscle_distribution_body),
+                    subtitle = stringResource(R.string.weekly_heat_map_of_muscles_worked),
                     onClick = onOpenBodyDistribution
                 )
             }
@@ -251,7 +255,7 @@ fun SetCountPerMuscleScreen(
     onBack: () -> Unit
 ) {
     val colors = LocalCarbonLiftColors.current
-    val ranges = listOf("Last 7 days" to 7L, "Last 30 days" to 30L, "Last 3 months" to 90L, "Last year" to 365L, "All time" to 36500L)
+    val ranges = listOf(stringResource(R.string.last_7_days) to 7L, stringResource(R.string.last_30_days) to 30L, stringResource(R.string.last_3_months) to 90L, stringResource(R.string.last_year) to 365L, stringResource(R.string.all_time) to 36500L)
     var selectedRange by remember { mutableStateOf(ranges[1]) }
     var showDropdown by remember { mutableStateOf(false) }
 
@@ -270,9 +274,9 @@ fun SetCountPerMuscleScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
             }
-            Text("Set count per muscle", color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.set_count_per_muscle), color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         }
         HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
 
@@ -316,7 +320,7 @@ fun SetCountPerMuscleScreen(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Total Sets Logged", color = colors.textSecondary, fontSize = 14.sp)
+                    Text(stringResource(R.string.total_sets_logged), color = colors.textSecondary, fontSize = 14.sp)
                     Text(totalSets.toString(), color = colors.primaryBlue, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
                 HorizontalDivider(color = colors.divider)
@@ -339,13 +343,17 @@ fun SetCountPerMuscleScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            muscle.displayName,
+                            stringResource(muscle.displayNameRes),
                             color = if (isSelected) colors.primaryBlue else colors.textPrimary,
                             fontSize = 14.sp,
                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                         )
                         Text(
-                            text = if (isSelected && totalSets > 0) "$count sets ($sharePct%)" else "$count sets",
+                            text = if (isSelected && totalSets > 0) {
+                                pluralStringResource(R.plurals.set_percent, count, count, sharePct)
+                            } else {
+                                pluralStringResource(R.plurals.set_count, count, count)
+                            },
                             color = if (count > 0 || isSelected) colors.primaryBlue else colors.textTertiary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
@@ -387,6 +395,7 @@ fun BodyDistributionScreen(
     preferences: UserPreferences,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val colors = LocalCarbonLiftColors.current
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
@@ -412,12 +421,12 @@ fun BodyDistributionScreen(
     val totalSets = muscleCounts.values.sum()
 
     val headerLabel = remember(weekStart, weekEnd) {
-        val mFmt = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US)
+        val mFmt = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
         if (weekStart.month == weekEnd.month) {
             "${weekStart.dayOfMonth}-${weekEnd.dayOfMonth} ${weekEnd.format(mFmt)}"
         } else {
-            val sFmt = DateTimeFormatter.ofPattern("d MMM", Locale.US)
-            val eFmt = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.US)
+            val sFmt = DateTimeFormatter.ofPattern(if (Locale.getDefault().language == "de") "d. MMM" else "d MMM", Locale.getDefault())
+            val eFmt = DateTimeFormatter.ofPattern(if (Locale.getDefault().language == "de") "d. MMM yyyy" else "d MMM yyyy", Locale.getDefault())
             "${weekStart.format(sFmt)} - ${weekEnd.format(eFmt)}"
         }
     }
@@ -428,9 +437,9 @@ fun BodyDistributionScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
             }
-            Text("Body distribution", color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.body_distribution), color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
         HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
 
@@ -472,7 +481,7 @@ fun BodyDistributionScreen(
                                 .padding(vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text(d.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.US), color = colors.textSecondary, fontSize = 11.sp)
+                            Text(d.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()), color = colors.textSecondary, fontSize = 11.sp)
                             Spacer(Modifier.height(6.dp))
                             Box(
                                 modifier = Modifier
@@ -502,26 +511,26 @@ fun BodyDistributionScreen(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Muscle", color = colors.textSecondary, fontSize = 13.sp)
-                    Text("Sets", color = colors.textSecondary, fontSize = 13.sp)
+                    Text(stringResource(R.string.muscle), color = colors.textSecondary, fontSize = 13.sp)
+                    Text(stringResource(R.string.sets), color = colors.textSecondary, fontSize = 13.sp)
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Total", color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.total), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text(totalSets.toString(), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
                 HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
             }
 
-            items(MuscleGroup.entries.sortedBy { it.displayName }) { m ->
+            items(MuscleGroup.entries.sortedBy { context.getString(it.displayNameRes) }) { m ->
                 val count = muscleCounts[m] ?: 0
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(m.displayName, color = colors.textPrimary, fontSize = 15.sp)
+                    Text(stringResource(m.displayNameRes), color = colors.textPrimary, fontSize = 15.sp)
                     Text(count.toString(), color = if (count > 0) colors.primaryBlue else colors.textPrimary, fontSize = 15.sp)
                 }
                 HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
@@ -540,7 +549,7 @@ fun MuscleRadarScreen(
     onBack: () -> Unit
 ) {
     val colors = LocalCarbonLiftColors.current
-    val ranges = listOf("Last 7 days" to 7L, "Last 30 days" to 30L, "Last 3 months" to 90L, "Last year" to 365L)
+    val ranges = listOf(stringResource(R.string.last_7_days) to 7L, stringResource(R.string.last_30_days) to 30L, stringResource(R.string.last_3_months) to 90L, stringResource(R.string.last_year) to 365L)
     var selectedRange by remember { mutableStateOf(ranges[1]) }
     var showDropdown by remember { mutableStateOf(false) }
 
@@ -572,9 +581,9 @@ fun MuscleRadarScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
             }
-            Text("Muscle distribution", color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.muscle_distribution), color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
         HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
 
@@ -636,13 +645,13 @@ fun MuscleRadarScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = cat.displayName,
+                            text = stringResource(cat.displayNameRes),
                             color = colors.primaryBlue,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Current: ${formatRadarValue(curVal)} sets  ·  Prev: ${formatRadarValue(prevVal)} sets  ($sign${formatRadarValue(diff)})",
+                            text = stringResource(R.string.compare_sets, formatRadarValue(curVal), formatRadarValue(prevVal), sign, formatRadarValue(diff)),
                             color = colors.textPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
@@ -656,11 +665,11 @@ fun MuscleRadarScreen(
                 ) {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(colors.primaryBlue))
                     Spacer(Modifier.width(6.dp))
-                    Text("Current", color = colors.textSecondary, fontSize = 13.sp)
+                    Text(stringResource(R.string.current), color = colors.textSecondary, fontSize = 13.sp)
                     Spacer(Modifier.width(18.dp))
                     Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF71757E)))
                     Spacer(Modifier.width(6.dp))
-                    Text("Previous", color = colors.textSecondary, fontSize = 13.sp)
+                    Text(stringResource(R.string.previous), color = colors.textSecondary, fontSize = 13.sp)
                 }
             }
 
@@ -672,14 +681,14 @@ fun MuscleRadarScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         RadarSummaryCard(
-                            label = "Workouts",
+                            label = stringResource(R.string.workouts),
                             value = curCount.toString(),
                             delta = curCount - prevCount,
                             deltaFormatted = abs(curCount - prevCount).toString(),
                             modifier = Modifier.weight(1f)
                         )
                         RadarSummaryCard(
-                            label = "Duration",
+                            label = stringResource(R.string.duration),
                             value = UnitFormatter.formatDurationCompact(curDur),
                             delta = curDur - prevDur,
                             deltaFormatted = UnitFormatter.formatDurationCompact(abs(curDur - prevDur)),
@@ -692,14 +701,14 @@ fun MuscleRadarScreen(
                     ) {
                         val volDiff = UnitFormatter.kgToDisplay(curVol - prevVol, preferences.weightUnit)
                         RadarSummaryCard(
-                            label = "Volume",
+                            label = stringResource(R.string.volume),
                             value = UnitFormatter.formatVolume(curVol, preferences.weightUnit),
                             delta = volDiff.roundToInt(),
                             deltaFormatted = "${abs(volDiff.roundToInt())} ${preferences.weightUnit.label}",
                             modifier = Modifier.weight(1f)
                         )
                         RadarSummaryCard(
-                            label = "Sets",
+                            label = stringResource(R.string.sets),
                             value = curSets.toString(),
                             delta = curSets - prevSets,
                             deltaFormatted = abs(curSets - prevSets).toString(),

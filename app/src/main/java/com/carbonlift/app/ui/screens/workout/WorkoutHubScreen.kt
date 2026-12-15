@@ -53,13 +53,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.carbonlift.app.R
 import com.carbonlift.app.data.local.CarbonLiftDatabase
 import com.carbonlift.app.data.model.RoutineFolder
 import com.carbonlift.app.data.model.RoutineWithExercises
+import com.carbonlift.app.data.model.localizedName
 import com.carbonlift.app.ui.components.CarbonLiftModalSheet
 import com.carbonlift.app.ui.components.SheetMenuCard
 import com.carbonlift.app.ui.components.SheetMenuItem
@@ -82,6 +85,8 @@ fun WorkoutHubScreen(
     onDeleteFolderOnly: (Long) -> Unit,
     onMoveOrReorderRoutine: (routineId: Long, targetFolderId: Long, newIndex: Int) -> Unit
 ) {
+    val defaultFolderName = stringResource(R.string.my_routines)
+    fun RoutineFolder.displayName() = if (isDefault) defaultFolderName else name
     val colors = LocalCarbonLiftColors.current
     var showChooseFolderSheet by remember { mutableStateOf(false) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
@@ -105,7 +110,7 @@ fun WorkoutHubScreen(
                 .padding(horizontal = 18.dp, vertical = 14.dp)
         ) {
             Text(
-                text = "Workout",
+                text = stringResource(R.string.workout),
                 color = colors.textPrimary,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold
@@ -133,7 +138,7 @@ fun WorkoutHubScreen(
                     Icon(Icons.Default.Add, contentDescription = null, tint = colors.textPrimary)
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        text = "Start Empty Workout",
+                        text = stringResource(R.string.start_empty_workout),
                         color = colors.textPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Medium
@@ -150,7 +155,7 @@ fun WorkoutHubScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Routines",
+                        text = stringResource(R.string.routines),
                         color = colors.textPrimary,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
@@ -162,7 +167,7 @@ fun WorkoutHubScreen(
                     }) {
                         Icon(
                             imageVector = Icons.Default.CreateNewFolder,
-                            contentDescription = "New Folder",
+                            contentDescription = stringResource(R.string.new_folder),
                             tint = colors.textPrimary
                         )
                     }
@@ -190,7 +195,7 @@ fun WorkoutHubScreen(
                     Icon(Icons.AutoMirrored.Outlined.Assignment, contentDescription = null, tint = colors.textPrimary)
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        text = "New Routine",
+                        text = stringResource(R.string.new_routine),
                         color = colors.textPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Medium
@@ -220,7 +225,7 @@ fun WorkoutHubScreen(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = "${folder.name} (${folderRoutines.size})",
+                            text = "${folder.displayName()} (${folderRoutines.size})",
                             color = colors.textSecondary,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
@@ -229,7 +234,7 @@ fun WorkoutHubScreen(
                         IconButton(onClick = { activeFolderMenu = folder }) {
                             Icon(
                                 imageVector = Icons.Default.MoreHoriz,
-                                contentDescription = "Folder options",
+                                contentDescription = stringResource(R.string.folder_options),
                                 tint = colors.textSecondary
                             )
                         }
@@ -255,12 +260,12 @@ fun WorkoutHubScreen(
 
     // Choose Folder Sheet (Page 5)
     if (showChooseFolderSheet) {
-        CarbonLiftModalSheet(onDismiss = { showChooseFolderSheet = false }, title = "Choose Folder") {
+        CarbonLiftModalSheet(onDismiss = { showChooseFolderSheet = false }, title = stringResource(R.string.choose_folder)) {
             SheetMenuCard {
                 folders.forEachIndexed { idx, f ->
                     SheetMenuItem(
                         icon = Icons.Outlined.Folder,
-                        label = f.name,
+                        label = f.displayName(),
                         onClick = {
                             showChooseFolderSheet = false
                             onCreateRoutineInFolder(f.id)
@@ -279,12 +284,12 @@ fun WorkoutHubScreen(
         AlertDialog(
             onDismissRequest = { showCreateFolderDialog = false },
             containerColor = colors.sheetSurface,
-            title = { Text("Create New Folder", color = colors.textPrimary) },
+            title = { Text(stringResource(R.string.create_new_folder), color = colors.textPrimary) },
             text = {
                 OutlinedTextField(
                     value = newFolderName,
                     onValueChange = { newFolderName = it },
-                    placeholder = { Text("Folder name", color = colors.textTertiary) },
+                    placeholder = { Text(stringResource(R.string.folder_name), color = colors.textTertiary) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = colors.textPrimary,
@@ -302,12 +307,12 @@ fun WorkoutHubScreen(
                         showCreateFolderDialog = false
                     }
                 ) {
-                    Text("Create", color = colors.primaryBlue, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.create), color = colors.primaryBlue, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showCreateFolderDialog = false }) {
-                    Text("Cancel", color = colors.textSecondary)
+                    Text(stringResource(R.string.cancel), color = colors.textSecondary)
                 }
             }
         )
@@ -315,11 +320,11 @@ fun WorkoutHubScreen(
 
     // Folder 3-dot Menu (3 requested options: Add New Routine, Delete Folder & Exercises/Routines, Delete Folder Only)
     activeFolderMenu?.let { folder ->
-        CarbonLiftModalSheet(onDismiss = { activeFolderMenu = null }, title = folder.name) {
+        CarbonLiftModalSheet(onDismiss = { activeFolderMenu = null }, title = folder.displayName()) {
             SheetMenuCard {
                 SheetMenuItem(
                     icon = Icons.Default.Add,
-                    label = "Add New Routine",
+                    label = stringResource(R.string.add_new_routine),
                     onClick = {
                         activeFolderMenu = null
                         onCreateRoutineInFolder(folder.id)
@@ -329,7 +334,7 @@ fun WorkoutHubScreen(
                     HorizontalDivider(color = colors.divider)
                     SheetMenuItem(
                         icon = Icons.Default.FolderOpen,
-                        label = "Delete Folder Only (Keep Routines)",
+                        label = stringResource(R.string.delete_folder_only_keep_routines),
                         onClick = {
                             activeFolderMenu = null
                             onDeleteFolderOnly(folder.id)
@@ -338,7 +343,7 @@ fun WorkoutHubScreen(
                     HorizontalDivider(color = colors.divider)
                     SheetMenuItem(
                         icon = Icons.Default.DeleteOutline,
-                        label = "Delete Folder and Routines",
+                        label = stringResource(R.string.delete_folder_and_routines),
                         isDestructive = true,
                         onClick = {
                             activeFolderMenu = null
@@ -356,7 +361,7 @@ fun WorkoutHubScreen(
             SheetMenuCard {
                 SheetMenuItem(
                     icon = Icons.Default.Edit,
-                    label = "Edit Routine",
+                    label = stringResource(R.string.edit_routine),
                     onClick = {
                         activeRoutineMenu = null
                         onEditRoutine(routine.id)
@@ -365,7 +370,7 @@ fun WorkoutHubScreen(
                 HorizontalDivider(color = colors.divider)
                 SheetMenuItem(
                     icon = Icons.Default.Close,
-                    label = "Delete Routine",
+                    label = stringResource(R.string.delete_routine),
                     isDestructive = true,
                     onClick = {
                         activeRoutineMenu = null
@@ -381,10 +386,10 @@ fun WorkoutHubScreen(
         val siblings = routines.filter { it.folderId == routine.folderId }.sortedBy { it.sortOrder }
         val currentIndex = siblings.indexOfFirst { it.id == routine.id }.coerceAtLeast(0)
 
-        CarbonLiftModalSheet(onDismiss = { longPressedRoutine = null }, title = "Arrange \"${routine.name}\"") {
+        CarbonLiftModalSheet(onDismiss = { longPressedRoutine = null }, title = stringResource(R.string.arrange_routine, routine.name)) {
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                 Text(
-                    "Position in Folder",
+                    stringResource(R.string.position_in_folder),
                     color = colors.textSecondary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
@@ -406,7 +411,7 @@ fun WorkoutHubScreen(
                     ) {
                         Icon(Icons.Default.ArrowUpward, null, tint = colors.textPrimary)
                         Spacer(Modifier.width(6.dp))
-                        Text("Move Up", color = colors.textPrimary)
+                        Text(stringResource(R.string.move_up), color = colors.textPrimary)
                     }
                     Button(
                         onClick = {
@@ -420,14 +425,14 @@ fun WorkoutHubScreen(
                     ) {
                         Icon(Icons.Default.ArrowDownward, null, tint = colors.textPrimary)
                         Spacer(Modifier.width(6.dp))
-                        Text("Move Down", color = colors.textPrimary)
+                        Text(stringResource(R.string.move_down), color = colors.textPrimary)
                     }
                 }
 
                 if (folders.size > 1) {
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        "Move to Folder",
+                        stringResource(R.string.move_to_folder),
                         color = colors.textSecondary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
@@ -438,7 +443,7 @@ fun WorkoutHubScreen(
                         otherFolders.forEachIndexed { idx, target ->
                             SheetMenuItem(
                                 icon = Icons.Outlined.Folder,
-                                label = "Move to ${target.name}",
+                                label = stringResource(R.string.move_to_folder_name, target.displayName()),
                                 onClick = {
                                     val count = routines.count { it.folderId == target.id }
                                     onMoveOrReorderRoutine(routine.id, target.id, count)
@@ -459,19 +464,19 @@ fun WorkoutHubScreen(
         AlertDialog(
             onDismissRequest = { confirmDeleteRoutine = null },
             containerColor = colors.sheetSurface,
-            title = { Text("Delete Routine?", color = colors.textPrimary) },
-            text = { Text("Delete \"${routine.name}\"? Existing workouts will not be affected.", color = colors.textSecondary) },
+            title = { Text(stringResource(R.string.delete_routine_question), color = colors.textPrimary) },
+            text = { Text(stringResource(R.string.confirm_delete_routine, routine.name), color = colors.textSecondary) },
             confirmButton = {
                 TextButton(onClick = {
                     onDeleteRoutine(routine.id)
                     confirmDeleteRoutine = null
                 }) {
-                    Text("Delete", color = colors.destructiveRed, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.action_delete), color = colors.destructiveRed, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmDeleteRoutine = null }) {
-                    Text("Cancel", color = colors.textSecondary)
+                    Text(stringResource(R.string.cancel), color = colors.textSecondary)
                 }
             }
         )
@@ -488,8 +493,8 @@ private fun RoutineCard(
     onStartClick: () -> Unit
 ) {
     val colors = LocalCarbonLiftColors.current
-    val previewNames = routine.exercises.joinToString(", ") { it.exercise.name }
-        .ifEmpty { "No exercises yet" }
+    val previewNames = routine.exercises.joinToString(", ") { it.exercise.localizedName }
+        .ifEmpty { stringResource(R.string.no_exercises_yet) }
 
     Column(
         modifier = Modifier
@@ -522,7 +527,7 @@ private fun RoutineCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.MoreHoriz,
-                    contentDescription = "Routine options",
+                    contentDescription = stringResource(R.string.routine_options),
                     tint = colors.textSecondary
                 )
             }
@@ -546,7 +551,7 @@ private fun RoutineCard(
             colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue)
         ) {
             Text(
-                text = "Start Routine",
+                text = stringResource(R.string.start_routine),
                 color = Color.White,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold

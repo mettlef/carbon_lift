@@ -39,10 +39,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.ExerciseType
 import com.carbonlift.app.data.model.MuscleGroup
 import com.carbonlift.app.data.model.SetType
@@ -50,9 +52,10 @@ import com.carbonlift.app.data.model.UnitFormatter
 import com.carbonlift.app.data.model.UserPreferences
 import com.carbonlift.app.data.model.WorkoutExerciseItem
 import com.carbonlift.app.data.model.WorkoutWithExercises
+import com.carbonlift.app.data.model.localizedName
+import com.carbonlift.app.ui.components.CarbonLiftModalSheet
 import com.carbonlift.app.ui.components.DateFormatters
 import com.carbonlift.app.ui.components.ExerciseAvatar
-import com.carbonlift.app.ui.components.CarbonLiftModalSheet
 import com.carbonlift.app.ui.components.SheetMenuCard
 import com.carbonlift.app.ui.components.SheetMenuItem
 import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
@@ -85,10 +88,10 @@ fun WorkoutDetailScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
             }
             Text(
-                text = "Workout Detail",
+                text = stringResource(R.string.workout_detail),
                 color = colors.textPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -96,7 +99,7 @@ fun WorkoutDetailScreen(
             )
             if (workout != null) {
                 IconButton(onClick = { showMenu = true }) {
-                    Icon(Icons.Default.MoreHoriz, contentDescription = "Options", tint = colors.textPrimary)
+                    Icon(Icons.Default.MoreHoriz, contentDescription = stringResource(R.string.options), tint = colors.textPrimary)
                 }
             }
         }
@@ -104,7 +107,7 @@ fun WorkoutDetailScreen(
 
         if (workout == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Workout not found", color = colors.textSecondary)
+                Text(stringResource(R.string.workout_not_found), color = colors.textSecondary)
             }
             return@Column
         }
@@ -138,11 +141,11 @@ fun WorkoutDetailScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(24.dp)
                     ) {
-                        DetailStat("Time", UnitFormatter.formatDurationCompact(workout.durationSeconds))
-                        DetailStat("Volume", UnitFormatter.formatVolume(workout.totalVolumeKg, preferences.weightUnit))
-                        DetailStat("Sets", workout.totalCompletedSets.toString())
+                        DetailStat(stringResource(R.string.time), UnitFormatter.formatDurationCompact(workout.durationSeconds))
+                        DetailStat(stringResource(R.string.volume), UnitFormatter.formatVolume(workout.totalVolumeKg, preferences.weightUnit))
+                        DetailStat(stringResource(R.string.sets), workout.totalCompletedSets.toString())
                         Column {
-                            Text("Records", color = colors.textSecondary, fontSize = 12.sp)
+                            Text(stringResource(R.string.records), color = colors.textSecondary, fontSize = 12.sp)
                             Spacer(Modifier.height(2.dp))
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (workout.totalRecords > 0) {
@@ -170,7 +173,7 @@ fun WorkoutDetailScreen(
                             items(workout.mediaUris) { uri ->
                                 AsyncImage(
                                     model = uri,
-                                    contentDescription = "Workout media",
+                                    contentDescription = stringResource(R.string.workout_media),
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
                                         .size(110.dp)
@@ -189,7 +192,7 @@ fun WorkoutDetailScreen(
                 item {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
                         Text(
-                            text = "Muscle Split",
+                            text = stringResource(R.string.muscle_split),
                             color = colors.textPrimary,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold
@@ -197,7 +200,7 @@ fun WorkoutDetailScreen(
                         Spacer(Modifier.height(12.dp))
                         val visible = if (showAllMuscles) muscleSplits else muscleSplits.take(3)
                         visible.forEach { (muscle, pct) ->
-                            Text(muscle.displayName, color = colors.textSecondary, fontSize = 13.sp)
+                            Text(stringResource(muscle.displayNameRes), color = colors.textSecondary, fontSize = 13.sp)
                             Spacer(Modifier.height(4.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -230,7 +233,7 @@ fun WorkoutDetailScreen(
                         }
                         if (muscleSplits.size > 3) {
                             Text(
-                                text = if (showAllMuscles) "Show less" else "Show ${muscleSplits.size - 3} more",
+                                text = if (showAllMuscles) stringResource(R.string.show_less) else stringResource(R.string.show_more_count, muscleSplits.size - 3),
                                 color = colors.primaryBlue,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
@@ -251,14 +254,14 @@ fun WorkoutDetailScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Workout",
+                        text = stringResource(R.string.workout),
                         color = colors.textPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = "Edit Workout",
+                        text = stringResource(R.string.edit_workout),
                         color = colors.primaryBlue,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
@@ -282,7 +285,7 @@ fun WorkoutDetailScreen(
             SheetMenuCard {
                 SheetMenuItem(
                     icon = Icons.Default.Edit,
-                    label = "Edit Workout",
+                    label = stringResource(R.string.edit_workout),
                     onClick = {
                         showMenu = false
                         onEditWorkout(workout)
@@ -291,7 +294,7 @@ fun WorkoutDetailScreen(
                 HorizontalDivider(color = colors.divider)
                 SheetMenuItem(
                     icon = Icons.Default.Close,
-                    label = "Delete Workout",
+                    label = stringResource(R.string.delete_workout),
                     isDestructive = true,
                     onClick = {
                         showMenu = false
@@ -306,20 +309,20 @@ fun WorkoutDetailScreen(
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             containerColor = colors.sheetSurface,
-            title = { Text("Delete Workout?", color = colors.textPrimary) },
-            text = { Text("Delete \"${workout.name}\" permanently?", color = colors.textSecondary) },
+            title = { Text(stringResource(R.string.delete_workout_question), color = colors.textPrimary) },
+            text = { Text(stringResource(R.string.confirm_permanent_delete, workout.name), color = colors.textSecondary) },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteConfirm = false
                     onDeleteWorkout(workout.id)
                     onBack()
                 }) {
-                    Text("Delete", color = colors.destructiveRed, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.action_delete), color = colors.destructiveRed, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Cancel", color = colors.textSecondary)
+                    Text(stringResource(R.string.cancel), color = colors.textSecondary)
                 }
             }
         )
@@ -348,7 +351,7 @@ private fun WorkoutDetailExerciseBlock(
             ExerciseAvatar(exercise = item.exercise, size = 38.dp)
             Spacer(Modifier.width(12.dp))
             Text(
-                text = item.exercise.name,
+                text = item.exercise.localizedName,
                 color = colors.primaryBlue,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold
@@ -357,7 +360,7 @@ private fun WorkoutDetailExerciseBlock(
 
         if (item.routineNoteSnapshot.isNotBlank()) {
             Text(
-                text = "Routine note: ${item.routineNoteSnapshot}",
+                text = stringResource(R.string.routine_note_value, item.routineNoteSnapshot),
                 color = colors.textSecondary,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
@@ -365,7 +368,7 @@ private fun WorkoutDetailExerciseBlock(
         }
         if (item.workoutNote.isNotBlank()) {
             Text(
-                text = "Note: ${item.workoutNote}",
+                text = stringResource(R.string.note_value, item.workoutNote),
                 color = colors.textSecondary,
                 fontSize = 13.sp,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
@@ -378,7 +381,7 @@ private fun WorkoutDetailExerciseBlock(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp)
         ) {
-            Text("SET", color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(46.dp))
+            Text(stringResource(R.string.set_header), color = colors.textTertiary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(46.dp))
             Text(
                 text = columnHeaderLabel(item.exercise.exerciseType),
                 color = colors.textTertiary,
@@ -437,7 +440,7 @@ private fun WorkoutDetailExerciseBlock(
                                     )
                                     Spacer(Modifier.width(3.dp))
                                     Text(
-                                        text = badge.label,
+                                        text = stringResource(badge.labelRes),
                                         color = colors.warmupAmber,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Medium
@@ -469,15 +472,16 @@ private fun DetailStat(label: String, value: String) {
     }
 }
 
+@Composable
 private fun columnHeaderLabel(type: ExerciseType): String = when (type) {
-    ExerciseType.WEIGHT_AND_REPS -> "WEIGHT & REPS"
-    ExerciseType.BODYWEIGHT_REPS -> "REPS"
-    ExerciseType.WEIGHTED_BODYWEIGHT -> "WEIGHTED & REPS"
-    ExerciseType.ASSISTED_BODYWEIGHT -> "ASSISTED & REPS"
-    ExerciseType.DURATION -> "DURATION"
-    ExerciseType.DURATION_AND_WEIGHT -> "WEIGHT & DURATION"
-    ExerciseType.DISTANCE_AND_DURATION -> "DISTANCE & DURATION"
-    ExerciseType.WEIGHT_AND_DISTANCE -> "WEIGHT & DISTANCE"
+    ExerciseType.WEIGHT_AND_REPS -> stringResource(R.string.weight_reps_header)
+    ExerciseType.BODYWEIGHT_REPS -> stringResource(R.string.reps_header)
+    ExerciseType.WEIGHTED_BODYWEIGHT -> stringResource(R.string.weighted_reps_header)
+    ExerciseType.ASSISTED_BODYWEIGHT -> stringResource(R.string.assisted_reps_header)
+    ExerciseType.DURATION -> stringResource(R.string.duration_header)
+    ExerciseType.DURATION_AND_WEIGHT -> stringResource(R.string.weight_duration_header)
+    ExerciseType.DISTANCE_AND_DURATION -> stringResource(R.string.distance_duration_header)
+    ExerciseType.WEIGHT_AND_DISTANCE -> stringResource(R.string.weight_distance_header)
 }
 
 private fun computeMuscleSplit(workout: WorkoutWithExercises): List<Pair<MuscleGroup, Int>> {

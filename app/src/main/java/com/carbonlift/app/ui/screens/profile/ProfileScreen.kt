@@ -3,6 +3,7 @@ package com.carbonlift.app.ui.screens.profile
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,6 +53,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -61,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.carbonlift.app.MediaStorageHelper
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.UnitFormatter
 import com.carbonlift.app.data.model.UserPreferences
 import com.carbonlift.app.data.model.WorkoutWithExercises
@@ -75,17 +78,17 @@ import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private enum class ProfileMetric(val label: String) {
-    DURATION("Duration"),
-    VOLUME("Volume"),
-    REPS("Reps")
+private enum class ProfileMetric(@StringRes val labelRes: Int) {
+    DURATION(R.string.duration),
+    VOLUME(R.string.volume),
+    REPS(R.string.reps)
 }
 
-private enum class ProfileTimeline(val label: String, val weeks: Int) {
-    THREE_MONTHS("Last 3 months", 12),
-    SIX_MONTHS("Last 6 months", 26),
-    ONE_YEAR("Last year", 52),
-    TWO_YEARS("Last 2 years", 104)
+private enum class ProfileTimeline(@StringRes val labelRes: Int, val weeks: Int) {
+    THREE_MONTHS(R.string.last_3_months, 12),
+    SIX_MONTHS(R.string.last_6_months, 26),
+    ONE_YEAR(R.string.last_year, 52),
+    TWO_YEARS(R.string.last_2_years, 104)
 }
 
 /**
@@ -102,7 +105,9 @@ fun ProfileScreen(
     onOpenMeasurements: () -> Unit,
     onOpenCalendar: () -> Unit
 ) {
+    val context = LocalContext.current
     val colors = LocalCarbonLiftColors.current
+    val profileName = if (preferences.profileName == "Athlete") stringResource(R.string.athlete) else preferences.profileName
     var selectedMetric by remember { mutableStateOf(ProfileMetric.DURATION) }
     var selectedTimeline by remember { mutableStateOf(ProfileTimeline.THREE_MONTHS) }
     var showTimelineDropdown by remember { mutableStateOf(false) }
@@ -115,20 +120,20 @@ fun ProfileScreen(
     val activeWeekValue = weekEntries.getOrNull(activeBarIdx)?.value ?: 0f
     val weeksAgo = (weekEntries.lastIndex - activeBarIdx).coerceAtLeast(0)
     val timeAgoText = when (weeksAgo) {
-        0 -> "this week"
-        1 -> "1 week ago"
-        else -> "$weeksAgo weeks ago"
+        0 -> stringResource(R.string.this_week)
+        1 -> stringResource(R.string.one_week_ago)
+        else -> stringResource(R.string.weeks_ago, weeksAgo)
     }
     val metricValueText = when (selectedMetric) {
         ProfileMetric.DURATION -> {
             val num = UnitFormatter.formatNumber(activeWeekValue.toDouble())
-            if (num == "1") "1 hour" else "$num hours"
+            if (num == "1") stringResource(R.string.one_hour) else stringResource(R.string.hour_count, num)
         }
         ProfileMetric.VOLUME -> UnitFormatter.formatVolume(
             UnitFormatter.displayToKg(activeWeekValue.toDouble(), preferences.weightUnit),
             preferences.weightUnit
         )
-        ProfileMetric.REPS -> "${String.format(Locale.US, "%,d", activeWeekValue.roundToInt())} reps"
+        ProfileMetric.REPS -> stringResource(R.string.rep_count, activeWeekValue.roundToInt())
     }
     val weekHeaderText = buildAnnotatedString {
         withStyle(SpanStyle(color = colors.textPrimary, fontWeight = FontWeight.Bold)) {
@@ -153,17 +158,17 @@ fun ProfileScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = preferences.profileName,
+                text = profileName,
                 color = colors.textPrimary,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = onOpenEditProfile) {
-                Icon(Icons.Default.Edit, contentDescription = "Edit Profile", tint = colors.textPrimary)
+                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.edit_profile), tint = colors.textPrimary)
             }
             IconButton(onClick = onOpenSettings) {
-                Icon(Icons.Default.Settings, contentDescription = "Settings", tint = colors.textPrimary)
+                Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings), tint = colors.textPrimary)
             }
         }
         HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
@@ -180,20 +185,20 @@ fun ProfileScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     ProfileAvatar(
-                        name = preferences.profileName,
+                        name = profileName,
                         photoUri = preferences.profilePhotoUri,
                         size = 70.dp
                     )
                     Spacer(Modifier.width(18.dp))
                     Column {
                         Text(
-                            text = preferences.profileName,
+                            text = profileName,
                             color = colors.textPrimary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(Modifier.height(6.dp))
-                        Text("Workouts", color = colors.textSecondary, fontSize = 12.sp)
+                        Text(stringResource(R.string.workouts), color = colors.textSecondary, fontSize = 12.sp)
                         Text(
                             text = workouts.size.toString(),
                             color = colors.textPrimary,
@@ -223,7 +228,7 @@ fun ProfileScreen(
                                     .padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(selectedTimeline.label, color = colors.primaryBlue, fontSize = 14.sp)
+                                Text(stringResource(selectedTimeline.labelRes), color = colors.primaryBlue, fontSize = 14.sp)
                                 Icon(Icons.Default.ArrowDropDown, null, tint = colors.primaryBlue)
                             }
                             DropdownMenu(
@@ -233,7 +238,7 @@ fun ProfileScreen(
                             ) {
                                 ProfileTimeline.entries.forEach { tl ->
                                     DropdownMenuItem(
-                                        text = { Text(tl.label, color = colors.textPrimary) },
+                                        text = { Text(stringResource(tl.labelRes), color = colors.textPrimary) },
                                         onClick = {
                                             selectedTimeline = tl
                                             showTimelineDropdown = false
@@ -249,7 +254,7 @@ fun ProfileScreen(
                         entries = weekEntries,
                         yAxisFormatter = { v ->
                             when (selectedMetric) {
-                                ProfileMetric.DURATION -> "${UnitFormatter.formatNumber(v.toDouble())} hrs"
+                                ProfileMetric.DURATION -> context.getString(R.string.hour_count_short, UnitFormatter.formatNumber(v.toDouble()))
                                 ProfileMetric.VOLUME -> if (v >= 1000) "${UnitFormatter.formatNumber((v / 1000f).toDouble())}k" else "${v.roundToInt()}"
                                 ProfileMetric.REPS -> "${v.roundToInt()}"
                             }
@@ -270,7 +275,7 @@ fun ProfileScreen(
                                     .padding(horizontal = 16.dp, vertical = 8.dp)
                             ) {
                                 Text(
-                                    text = m.label,
+                                    text = stringResource(m.labelRes),
                                     color = if (selected) Color.White else colors.textPrimary,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium
@@ -285,7 +290,7 @@ fun ProfileScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Dashboard",
+                        text = stringResource(R.string.dashboard),
                         color = colors.textSecondary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium
@@ -296,13 +301,13 @@ fun ProfileScreen(
                     ) {
                         DashboardTile(
                             icon = Icons.AutoMirrored.Outlined.ShowChart,
-                            label = "Statistics",
+                            label = stringResource(R.string.statistics),
                             onClick = onOpenStatistics,
                             modifier = Modifier.weight(1f)
                         )
                         DashboardTile(
                             icon = Icons.Default.FitnessCenter,
-                            label = "Exercises",
+                            label = stringResource(R.string.exercises),
                             onClick = onOpenExercises,
                             modifier = Modifier.weight(1f)
                         )
@@ -313,13 +318,13 @@ fun ProfileScreen(
                     ) {
                         DashboardTile(
                             icon = Icons.Outlined.AccessibilityNew,
-                            label = "Measures",
+                            label = stringResource(R.string.measures),
                             onClick = onOpenMeasurements,
                             modifier = Modifier.weight(1f)
                         )
                         DashboardTile(
                             icon = Icons.Default.CalendarMonth,
-                            label = "Calendar",
+                            label = stringResource(R.string.calendar),
                             onClick = onOpenCalendar,
                             modifier = Modifier.weight(1f)
                         )
@@ -362,7 +367,7 @@ fun ProfileAvatar(
     if (!photoUri.isNullOrBlank()) {
         AsyncImage(
             model = photoUri,
-            contentDescription = "Profile photo",
+            contentDescription = stringResource(R.string.profile_photo),
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(size)
@@ -396,7 +401,10 @@ fun EditProfileScreen(
     val colors = LocalCarbonLiftColors.current
     val context = LocalContext.current
 
-    var name by remember(preferences) { mutableStateOf(preferences.profileName) }
+    val useDefaultName = preferences.profileName == "Athlete"
+    var name by remember(preferences) {
+        mutableStateOf(if (useDefaultName) "" else preferences.profileName)
+    }
     var photoUri by remember(preferences) { mutableStateOf(preferences.profilePhotoUri) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -417,10 +425,10 @@ fun EditProfileScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
             }
             Text(
-                text = "Edit Profile",
+                text = stringResource(R.string.edit_profile),
                 color = colors.textPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -432,7 +440,7 @@ fun EditProfileScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = colors.primaryBlue),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
             ) {
-                Text("Done", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.done), color = Color.White, fontWeight = FontWeight.SemiBold)
             }
         }
         HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
@@ -448,7 +456,7 @@ fun EditProfileScreen(
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
-                    text = if (photoUri == null) "Add Picture" else "Change Picture",
+                    text = if (photoUri == null) stringResource(R.string.add_picture) else stringResource(R.string.change_picture),
                     color = colors.primaryBlue,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
@@ -458,7 +466,7 @@ fun EditProfileScreen(
                 )
                 if (photoUri != null) {
                     Text(
-                        text = "Remove",
+                        text = stringResource(R.string.remove),
                         color = colors.destructiveRed,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
@@ -468,7 +476,8 @@ fun EditProfileScreen(
             }
             Spacer(Modifier.height(24.dp))
 
-            ProfileFieldRow("Name", name, "Your name") { name = it }
+            val hint = stringResource(if (useDefaultName) R.string.athlete else R.string.your_name)
+            ProfileFieldRow(stringResource(R.string.name), name, hint) { name = it }
             HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
         }
     }
@@ -513,7 +522,7 @@ private fun buildWeeklyEntries(
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
     val currentWeekStart = today.with(TemporalAdjusters.previousOrSame(prefs.firstDayOfWeek))
-    val fmt = DateTimeFormatter.ofPattern("MMM d", Locale.US)
+    val fmt = DateTimeFormatter.ofPattern(if (Locale.getDefault().language == "de") "d. MMM" else "MMM d", Locale.getDefault())
 
     return (0 until weeksCount).map { offset ->
         val weekStart = currentWeekStart.minusWeeks((weeksCount - 1 - offset).toLong())

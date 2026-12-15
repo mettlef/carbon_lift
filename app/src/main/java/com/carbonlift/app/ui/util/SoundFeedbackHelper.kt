@@ -11,6 +11,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.SoundVolume
 import com.carbonlift.app.data.model.TimerSound
 import com.carbonlift.app.data.model.UserPreferences
@@ -307,15 +308,15 @@ object SoundFeedbackHelper {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 val channel = NotificationChannel(
                     CHANNEL_ID,
-                    "Rest Timer",
+                    context.getString(R.string.rest_timer),
                     NotificationManager.IMPORTANCE_HIGH
                 )
                 nm.createNotificationChannel(channel)
             }
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle("Rest Timer Finished")
-                .setContentText("Time for your next set!")
+                .setContentTitle(context.getString(R.string.rest_timer_finished))
+                .setContentText(context.getString(R.string.time_for_your_next_set))
                 .setAutoCancel(true)
                 .build()
             nm.notify(1001, notification)

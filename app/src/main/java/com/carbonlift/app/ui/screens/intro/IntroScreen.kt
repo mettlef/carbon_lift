@@ -75,6 +75,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -84,6 +85,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.carbonlift.app.MediaStorageHelper
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.DistanceUnit
 import com.carbonlift.app.data.model.MeasurementUnit
 import com.carbonlift.app.data.model.UserPreferences
@@ -282,7 +284,7 @@ fun IntroScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.navigate_back),
                         tint = Color.White
                     )
                 }
@@ -338,7 +340,7 @@ fun IntroScreen(
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "Pure strength tracking. Zero clutter.",
+                            text = stringResource(R.string.pure_strength_tracking_zero_clutter),
                             color = Color(0xFF9CA3AF),
                             fontSize = 15.sp,
                             textAlign = TextAlign.Center,
@@ -351,24 +353,24 @@ fun IntroScreen(
                         ) {
                             IntroFeatureCard(
                                 icon = Icons.Default.FitnessCenter,
-                                title = "1,300+ Exercise Library",
-                                subtitle = "Animated muscle visuals & body diagrams across 8 tracking modes."
+                                title = stringResource(R.string.intro_library),
+                                subtitle = stringResource(R.string.intro_library_description)
                             )
                             IntroFeatureCard(
                                 icon = Icons.Default.Analytics,
-                                title = "Live PRs & Deep Analytics",
-                                subtitle = "Real-time record badges, 1RM curves, muscle distribution & calendar history."
+                                title = stringResource(R.string.live_prs_deep_analytics),
+                                subtitle = stringResource(R.string.intro_analytics_description)
                             )
                             IntroFeatureCard(
                                 icon = Icons.Default.OfflineBolt,
-                                title = "100% Offline & Ad-Free",
-                                subtitle = "Unlimited routines, folders, custom exercises & measurements with zero paywalls."
+                                title = stringResource(R.string.intro_offline),
+                                subtitle = stringResource(R.string.intro_offline_description)
                             )
                         }
                         Spacer(Modifier.weight(1f))
                         Spacer(Modifier.height(20.dp))
                         PrimaryOnboardingButton(
-                            text = "Get Started",
+                            text = stringResource(R.string.get_started),
                             showArrow = true,
                             onClick = { step = OnboardingStep.NAME },
                             modifier = Modifier.alpha(contentAlpha)
@@ -387,8 +389,8 @@ fun IntroScreen(
                         Spacer(Modifier.height(24.dp))
                         StepIconHeader(
                             icon = Icons.Default.Person,
-                            title = "What should we call you?",
-                            subtitle = "Your name is stored only on your device and appears on your profile."
+                            title = stringResource(R.string.what_should_we_call_you),
+                            subtitle = stringResource(R.string.intro_name_hint)
                         )
                         Spacer(Modifier.height(32.dp))
 
@@ -401,7 +403,7 @@ fun IntroScreen(
                                 .padding(horizontal = 16.dp, vertical = 14.dp)
                         ) {
                             Text(
-                                text = "Name",
+                                text = stringResource(R.string.name),
                                 color = Color(0xFF9CA3AF),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Medium
@@ -427,7 +429,7 @@ fun IntroScreen(
                                 decorationBox = { inner ->
                                     if (nameInput.isEmpty()) {
                                         Text(
-                                            text = "Enter your name (optional)",
+                                            text = stringResource(R.string.enter_your_name_optional),
                                             color = Color(0xFF5A6373),
                                             fontSize = 17.sp
                                         )
@@ -441,7 +443,7 @@ fun IntroScreen(
                         Spacer(Modifier.weight(1f))
                         Spacer(Modifier.height(20.dp))
                         PrimaryOnboardingButton(
-                            text = "Continue",
+                            text = stringResource(R.string.action_continue),
                             showArrow = true,
                             onClick = { step = OnboardingStep.PHOTO }
                         )
@@ -460,8 +462,8 @@ fun IntroScreen(
                         Spacer(Modifier.height(24.dp))
                         StepIconHeader(
                             icon = Icons.Default.AddAPhoto,
-                            title = "Add a profile picture",
-                            subtitle = "Optional — personalize your profile with a photo, or skip this step."
+                            title = stringResource(R.string.add_a_profile_picture),
+                            subtitle = stringResource(R.string.intro_photo_hint)
                         )
                         Spacer(Modifier.height(36.dp))
 
@@ -497,7 +499,7 @@ fun IntroScreen(
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = if (photoUri == null) "Choose Photo" else "Change Photo",
+                                text = if (photoUri == null) stringResource(R.string.choose_photo) else stringResource(R.string.change_photo),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -507,7 +509,7 @@ fun IntroScreen(
                             Spacer(Modifier.height(8.dp))
                             TextButton(onClick = { photoUri = null }) {
                                 Text(
-                                    text = "Remove Photo",
+                                    text = stringResource(R.string.remove_photo),
                                     color = colors.destructiveRed,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Medium
@@ -519,7 +521,7 @@ fun IntroScreen(
                         Spacer(Modifier.height(20.dp))
 
                         PrimaryOnboardingButton(
-                            text = if (photoUri == null) "Skip" else "Continue",
+                            text = if (photoUri == null) stringResource(R.string.skip) else stringResource(R.string.action_continue),
                             showArrow = true,
                             onClick = { step = OnboardingStep.UNITS }
                         )
@@ -532,7 +534,7 @@ fun IntroScreen(
                                 }
                             ) {
                                 Text(
-                                    text = "Skip without photo",
+                                    text = stringResource(R.string.skip_without_photo),
                                     color = Color(0xFF9CA3AF),
                                     fontSize = 13.sp
                                 )
@@ -552,8 +554,8 @@ fun IntroScreen(
                         Spacer(Modifier.height(24.dp))
                         StepIconHeader(
                             icon = Icons.Default.Straighten,
-                            title = "Choose your units",
-                            subtitle = "Set your preferred units and first day of the week. You can change these anytime in Settings."
+                            title = stringResource(R.string.choose_your_units),
+                            subtitle = stringResource(R.string.intro_units_hint)
                         )
                         Spacer(Modifier.height(28.dp))
 
@@ -571,32 +573,32 @@ fun IntroScreen(
 
                         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             OnboardingUnitCard(
-                                label = "Weight",
+                                label = stringResource(R.string.weight),
                                 options = WeightUnit.entries.toList(),
                                 selected = weightUnit,
                                 optionLabel = { it.label },
                                 onSelect = { weightUnit = it }
                             )
                             OnboardingUnitCard(
-                                label = "Distance",
+                                label = stringResource(R.string.distance),
                                 options = DistanceUnit.entries.toList(),
                                 selected = distanceUnit,
-                                optionLabel = { it.fullLabel },
+                                optionLabel = { context.getString(it.fullLabelRes) },
                                 onSelect = { distanceUnit = it }
                             )
                             OnboardingUnitCard(
-                                label = "Body Measurements",
+                                label = stringResource(R.string.body_measurements),
                                 options = MeasurementUnit.entries.toList(),
                                 selected = measurementUnit,
                                 optionLabel = { it.label },
                                 onSelect = { measurementUnit = it }
                             )
                             OnboardingUnitCard(
-                                label = "First Day of Week",
+                                label = stringResource(R.string.first_day_of_week),
                                 selectedTrailingLabel = firstDayOfWeek.getDisplayName(JavaTextStyle.FULL, Locale.getDefault()),
                                 options = weekdayOptions,
                                 selected = firstDayOfWeek,
-                                optionLabel = { it.getDisplayName(JavaTextStyle.NARROW, Locale.US) },
+                                optionLabel = { it.getDisplayName(JavaTextStyle.NARROW, Locale.getDefault()) },
                                 onSelect = { firstDayOfWeek = it }
                             )
                         }
@@ -605,7 +607,7 @@ fun IntroScreen(
                         Spacer(Modifier.height(24.dp))
 
                         PrimaryOnboardingButton(
-                            text = "Start Training",
+                            text = stringResource(R.string.start_training),
                             showArrow = true,
                             onClick = {
                                 onCompleteOnboarding(

@@ -1,5 +1,6 @@
 package com.carbonlift.app.ui.screens.profile
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,11 +44,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.UnitFormatter
 import com.carbonlift.app.data.model.UserPreferences
 import com.carbonlift.app.data.model.WorkoutWithExercises
@@ -65,10 +69,10 @@ import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
-private enum class CalendarViewMode(val label: String) {
-    MONTH("Month"),
-    YEAR("Year"),
-    MULTI_YEAR("Multi-year")
+private enum class CalendarViewMode(@StringRes val labelRes: Int) {
+    MONTH(R.string.month),
+    YEAR(R.string.year),
+    MULTI_YEAR(R.string.multi_year)
 }
 
 /**
@@ -114,7 +118,7 @@ fun CalendarScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
             }
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 Row(
@@ -123,7 +127,7 @@ fun CalendarScreen(
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(viewMode.label, color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(viewMode.labelRes), color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Icon(Icons.Default.ArrowDropDown, null, tint = colors.textPrimary)
                 }
                 DropdownMenu(
@@ -133,14 +137,14 @@ fun CalendarScreen(
                 ) {
                     CalendarViewMode.entries.forEach { m ->
                         DropdownMenuItem(
-                            text = { Text(m.label, color = colors.textPrimary) },
+                            text = { Text(stringResource(m.labelRes), color = colors.textPrimary) },
                             onClick = { viewMode = m; showModeDropdown = false }
                         )
                     }
                 }
             }
             IconButton(onClick = onOpenFirstWeekday) {
-                Icon(Icons.Default.Tune, contentDescription = "Calendar Settings", tint = colors.textPrimary)
+                Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.calendar_settings), tint = colors.textPrimary)
             }
         }
         HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
@@ -178,7 +182,7 @@ fun CalendarScreen(
                     ) {
                         Icon(Icons.Default.LocalFireDepartment, null, tint = Color(0xFFFF7A00), modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("$streakWeeks week streak", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(pluralStringResource(R.plurals.week_streak, streakWeeks, streakWeeks), color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
                     Box(modifier = Modifier.width(1.dp).height(18.dp).background(colors.divider))
                     Row(
@@ -188,7 +192,7 @@ fun CalendarScreen(
                     ) {
                         Icon(Icons.Default.NightsStay, null, tint = colors.primaryBlue, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("$restDays rest days", color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(pluralStringResource(R.plurals.rest_day_count, restDays, restDays), color = colors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
                 }
 
@@ -201,7 +205,7 @@ fun CalendarScreen(
                 ) {
                     orderedWeekdays.forEach { dow ->
                         Text(
-                            text = dow.getDisplayName(TextStyle.SHORT, Locale.US),
+                            text = dow.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
                             color = colors.textSecondary,
                             fontSize = 12.sp,
                             textAlign = TextAlign.Center,
@@ -275,10 +279,10 @@ fun CalendarScreen(
 
     // Multiple workouts on same day chooser
     dayPickerWorkouts?.let { (date, list) ->
-        val fmt = DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.US)
+        val fmt = DateTimeFormatter.ofPattern(if (Locale.getDefault().language == "de") "d. MMMM yyyy" else "MMMM d, yyyy", Locale.getDefault())
         CarbonLiftModalSheet(
             onDismiss = { dayPickerWorkouts = null },
-            title = "Workouts on ${date.format(fmt)}"
+            title = stringResource(R.string.workouts_on_date, date.format(fmt))
         ) {
             SheetMenuCard {
                 list.forEachIndexed { idx, w ->
@@ -297,7 +301,12 @@ fun CalendarScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(w.name, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             Text(
-                                "${UnitFormatter.formatDurationCompact(w.durationSeconds)} · ${w.totalCompletedSets} sets",
+                                pluralStringResource(
+                                    R.plurals.duration_and_sets,
+                                    w.totalCompletedSets,
+                                    UnitFormatter.formatDurationCompact(w.durationSeconds),
+                                    w.totalCompletedSets
+                                ),
                                 color = colors.textSecondary,
                                 fontSize = 12.sp
                             )
@@ -319,7 +328,7 @@ private fun MonthGridBlock(
     onDayClick: (LocalDate, List<WorkoutWithExercises>) -> Unit
 ) {
     val colors = LocalCarbonLiftColors.current
-    val titleFmt = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US)
+    val titleFmt = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
     val firstDay = yearMonth.atDay(1)
     val offset = (firstDay.dayOfWeek.value - orderedWeekdays.first().value + 7) % 7
     val totalDays = yearMonth.lengthOfMonth()
@@ -373,7 +382,7 @@ private fun MonthGridBlock(
                             }
                             if (hasWorkout) {
                                 Spacer(Modifier.height(2.dp))
-                                val sub = if (dayWorkouts.size > 1) "${dayWorkouts.size} workouts" else dayWorkouts.first().name
+                                val sub = if (dayWorkouts.size > 1) stringResource(R.string.workout_count, dayWorkouts.size) else dayWorkouts.first().name
                                 Text(
                                     text = sub,
                                     color = colors.textSecondary,
@@ -440,7 +449,7 @@ private fun MiniMonthSquareGrid(
 
     Column(modifier = modifier.clickable(onClick = onClick)) {
         Text(
-            text = yearMonth.month.getDisplayName(TextStyle.SHORT, Locale.US),
+            text = yearMonth.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
             color = colors.textPrimary,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium
@@ -490,7 +499,7 @@ private fun MultiYearContributionBlock(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec").forEach { m ->
+            java.time.Month.values().map { it.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }.forEach { m ->
                 Text(m, color = colors.textSecondary, fontSize = 10.sp)
             }
         }

@@ -28,6 +28,7 @@ class CarbonLiftApp : Application(), ImageLoaderFactory {
         database = CarbonLiftDatabase.getInstance(this)
         preferencesRepository = PreferencesRepository(this)
         workoutRepository = WorkoutRepository(
+            resources = resources,
             db = database,
             onWorkoutsChanged = { CalendarWidgetUpdater.refreshAll(this) }
         )

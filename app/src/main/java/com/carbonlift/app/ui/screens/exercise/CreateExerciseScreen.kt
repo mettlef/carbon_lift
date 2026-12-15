@@ -50,12 +50,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.carbonlift.app.MediaStorageHelper
+import com.carbonlift.app.R
 import com.carbonlift.app.data.model.Equipment
 import com.carbonlift.app.data.model.Exercise
 import com.carbonlift.app.data.model.ExerciseType
@@ -126,10 +128,10 @@ fun CreateExerciseScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
                     }
                     Text(
-                        text = if (existingExercise == null) "Create Exercise" else "Edit Exercise",
+                        text = if (existingExercise == null) stringResource(R.string.create_exercise) else stringResource(R.string.edit_exercise),
                         color = colors.textPrimary,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -155,7 +157,7 @@ fun CreateExerciseScreen(
                         ),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
                     ) {
-                        Text("Save", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.save), color = Color.White, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
@@ -186,14 +188,14 @@ fun CreateExerciseScreen(
                                     AsyncImage(
                                         model = imageUri,
                                         imageLoader = imageLoader,
-                                        contentDescription = "Exercise Asset",
+                                        contentDescription = stringResource(R.string.exercise_asset),
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.fillMaxSize().clip(CircleShape)
                                     )
                                 } else {
                                     Icon(
                                         imageVector = Icons.Default.CameraAlt,
-                                        contentDescription = "Add Asset",
+                                        contentDescription = stringResource(R.string.add_asset),
                                         tint = colors.textPrimary,
                                         modifier = Modifier.size(28.dp)
                                     )
@@ -201,7 +203,7 @@ fun CreateExerciseScreen(
                             }
                             Spacer(Modifier.height(10.dp))
                             Text(
-                                text = "Add Asset",
+                                text = stringResource(R.string.add_asset),
                                 color = colors.primaryBlue,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
@@ -221,7 +223,7 @@ fun CreateExerciseScreen(
                                 cursorBrush = SolidColor(colors.primaryBlue),
                                 decorationBox = { inner ->
                                     if (name.isEmpty()) {
-                                        Text("Exercise Name", color = colors.textTertiary, fontSize = 18.sp)
+                                        Text(stringResource(R.string.exercise_name), color = colors.textTertiary, fontSize = 18.sp)
                                     }
                                     inner()
                                 },
@@ -233,36 +235,36 @@ fun CreateExerciseScreen(
 
                     item {
                         SelectorFieldRow(
-                            title = "Equipment",
-                            selectedValue = equipment?.displayName,
-                            placeholder = "Select",
+                            title = stringResource(R.string.equipment),
+                            selectedValue = equipment?.let { stringResource(it.displayNameRes) },
+                            placeholder = stringResource(R.string.select),
                             onClick = { subStep = CreateExerciseSubStep.EQUIPMENT }
                         )
                     }
                     item {
                         SelectorFieldRow(
-                            title = "Primary Muscle Group",
-                            selectedValue = primaryMuscle?.displayName,
-                            placeholder = "Select",
+                            title = stringResource(R.string.primary_muscle_group),
+                            selectedValue = primaryMuscle?.let { stringResource(it.displayNameRes) },
+                            placeholder = stringResource(R.string.select),
                             onClick = { subStep = CreateExerciseSubStep.PRIMARY_MUSCLE }
                         )
                     }
                     item {
                         SelectorFieldRow(
-                            title = "Other Muscles",
-                            selectedValue = if (secondaryMuscles.isEmpty()) null else secondaryMuscles.joinToString(", ") { it.displayName },
-                            placeholder = "Select (optional)",
+                            title = stringResource(R.string.other_muscles),
+                            selectedValue = if (secondaryMuscles.isEmpty()) null else secondaryMuscles.joinToString(", ") { context.getString(it.displayNameRes) },
+                            placeholder = stringResource(R.string.select_optional),
                             onClick = { subStep = CreateExerciseSubStep.SECONDARY_MUSCLES }
                         )
                     }
                     item {
                         val isEditing = existingExercise != null
                         SelectorFieldRow(
-                            title = "Exercise Type",
-                            selectedValue = exerciseType?.displayName,
-                            placeholder = "Select",
+                            title = stringResource(R.string.exercise_type),
+                            selectedValue = exerciseType?.let { stringResource(it.displayNameRes) },
+                            placeholder = stringResource(R.string.select),
                             enabled = !isEditing,
-                            lockedHelper = if (isEditing) "Exercise type cannot be changed after creation" else null,
+                            lockedHelper = if (isEditing) stringResource(R.string.exercise_type_locked) else null,
                             onClick = {
                                 if (!isEditing) subStep = CreateExerciseSubStep.EXERCISE_TYPE
                             }
@@ -363,7 +365,7 @@ private fun SelectorFieldRow(
             if (enabled) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = colors.textSecondary)
             } else {
-                Icon(Icons.Default.Lock, contentDescription = "Locked", tint = colors.textTertiary, modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Lock, contentDescription = stringResource(R.string.locked), tint = colors.textTertiary, modifier = Modifier.size(18.dp))
             }
         }
         HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
@@ -383,9 +385,9 @@ private fun EquipmentPickerScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
             }
-            Text("Select Equipment Type", color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.select_equipment_type), color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
         HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
 
@@ -400,7 +402,7 @@ private fun EquipmentPickerScreen(
                 ) {
                     EquipmentIconBadge(equipment = eq, size = 44.dp)
                     Spacer(Modifier.width(16.dp))
-                    Text(eq.displayName, color = colors.textPrimary, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                    Text(stringResource(eq.displayNameRes), color = colors.textPrimary, fontSize = 16.sp, modifier = Modifier.weight(1f))
                     if (selected == eq) {
                         Icon(Icons.Default.Check, null, tint = colors.primaryBlue)
                     }
@@ -417,10 +419,12 @@ private fun SingleMusclePickerScreen(
     onBack: () -> Unit,
     onSelect: (MuscleGroup) -> Unit
 ) {
+    val labels = rememberSearchLabels()
     val colors = LocalCarbonLiftColors.current
     var query by remember { mutableStateOf("") }
+    val search = remember(query) { ExerciseQuery(query) }
     val list = MuscleGroup.entries.filter {
-        query.isBlank() || it.displayName.contains(query, ignoreCase = true)
+        labels.matchesMuscle(it, search)
     }
 
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
@@ -429,9 +433,9 @@ private fun SingleMusclePickerScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
             }
-            Text("Select Muscle Group", color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.select_muscle_group), color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
         MuscleSearchBar(query) { query = it }
         LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -445,7 +449,7 @@ private fun SingleMusclePickerScreen(
                 ) {
                     MuscleAvatarBadge(muscle = m, modifier = Modifier.size(40.dp))
                     Spacer(Modifier.width(14.dp))
-                    Text(m.displayName, color = colors.textPrimary, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                    Text(stringResource(m.displayNameRes), color = colors.textPrimary, fontSize = 16.sp, modifier = Modifier.weight(1f))
                     if (selected == m) {
                         Icon(Icons.Default.Check, null, tint = colors.primaryBlue)
                     }
@@ -463,10 +467,12 @@ private fun MultiMusclePickerScreen(
     onBack: () -> Unit,
     onUpdate: (List<MuscleGroup>) -> Unit
 ) {
+    val labels = rememberSearchLabels()
     val colors = LocalCarbonLiftColors.current
     var query by remember { mutableStateOf("") }
+    val search = remember(query) { ExerciseQuery(query) }
     val list = MuscleGroup.entries.filter {
-        it != primaryMuscle && (query.isBlank() || it.displayName.contains(query, ignoreCase = true))
+        it != primaryMuscle && labels.matchesMuscle(it, search)
     }
 
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
@@ -475,9 +481,9 @@ private fun MultiMusclePickerScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
             }
-            Text("Secondary Muscle Groups", color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.secondary_muscle_groups), color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
         MuscleSearchBar(query) { query = it }
         LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -494,7 +500,7 @@ private fun MultiMusclePickerScreen(
                 ) {
                     MuscleAvatarBadge(muscle = m, modifier = Modifier.size(40.dp))
                     Spacer(Modifier.width(14.dp))
-                    Text(m.displayName, color = colors.textPrimary, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                    Text(stringResource(m.displayNameRes), color = colors.textPrimary, fontSize = 16.sp, modifier = Modifier.weight(1f))
                     Checkbox(
                         checked = checked,
                         onCheckedChange = { onUpdate(if (it) selected + m else selected - m) },
@@ -528,7 +534,7 @@ private fun MuscleSearchBar(query: String, onQueryChange: (String) -> Unit) {
             textStyle = TextStyle(color = colors.textPrimary, fontSize = 15.sp),
             cursorBrush = SolidColor(colors.primaryBlue),
             decorationBox = { inner ->
-                if (query.isEmpty()) Text("Search muscle", color = colors.textSecondary, fontSize = 15.sp)
+                if (query.isEmpty()) Text(stringResource(R.string.search_muscle), color = colors.textSecondary, fontSize = 15.sp)
                 inner()
             },
             modifier = Modifier.fillMaxWidth()
@@ -553,18 +559,18 @@ private fun ExerciseTypePickerScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back), tint = colors.textPrimary)
             }
-            Text("Select Exercise Type", color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.select_exercise_type), color = colors.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
         HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
 
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             items(ExerciseType.entries.toList()) { type ->
                 val chips = buildList {
-                    if (type.hasReps) add("Reps")
+                    if (type.hasReps) add(stringResource(R.string.reps))
                     if (type.hasWeight) add("${type.weightPrefix}$wLabel")
-                    if (type.hasDuration) add("Time")
+                    if (type.hasDuration) add(stringResource(R.string.time))
                     if (type.hasDistance) add(dLabel)
                 }
                 Row(
@@ -575,9 +581,9 @@ private fun ExerciseTypePickerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(type.displayName, color = colors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                        Text(stringResource(type.displayNameRes), color = colors.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.height(4.dp))
-                        Text(type.example, color = colors.textSecondary, fontSize = 13.sp)
+                        Text(stringResource(type.exampleRes), color = colors.textSecondary, fontSize = 13.sp)
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             chips.forEach { chip ->
