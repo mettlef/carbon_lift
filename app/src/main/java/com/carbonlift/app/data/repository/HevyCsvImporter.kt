@@ -85,6 +85,12 @@ object HevyCsvImporter {
         return firstLine.contains("start_time") && firstLine.contains("exercise_title")
     }
 
+    // Hevy exports embedded line breaks as text. Quoted CSV can also contain real line breaks.
+    private fun decodeNote(value: String): String = value
+        .replace("\\r\\n", "\n")
+        .replace("\\n", "\n")
+        .replace("\r\n", "\n")
+
     internal fun parseCsvRows(rawText: String): List<List<String>> {
         val text = rawText.trimStart('\uFEFF')
         val rows = mutableListOf<List<String>>()
@@ -314,11 +320,11 @@ object HevyCsvImporter {
                     startedAtMillis = builder.startedAtMillis,
                     endedAtMillis = finalEnd,
                     durationSeconds = durationSec,
-                    description = builder.description,
+                    description = decodeNote(builder.description),
                     exercises = builder.exercises.map { ex ->
                         ParsedHevyExercise(
                             title = ex.title,
-                            notes = ex.notes,
+                            notes = decodeNote(ex.notes),
                             sets = ex.sets
                         )
                     }

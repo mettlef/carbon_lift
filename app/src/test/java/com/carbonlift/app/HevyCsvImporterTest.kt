@@ -73,6 +73,21 @@ class HevyCsvImporterTest {
     }
 
     @Test
+    fun decodesHevyLineBreaksOnlyInNotesAndDescriptions() {
+        val csv = """
+            "title","start_time","description","exercise_title","exercise_notes","set_index","reps"
+            "Upper\nA","9 Nov 2026, 05:19","First\r\nSecond","Row","Sitz 8\nBrust 5\n\nGriff",0,10
+            "Upper\nA","9 Nov 2026, 05:19","","Curl","Line one
+            Line two, ""quoted"" here",0,8
+        """.trimIndent()
+        val workout = HevyCsvImporter.parseHevyCsv(csv, ZoneOffset.UTC).single()
+        assertEquals("Upper\\nA", workout.title)
+        assertEquals("First\nSecond", workout.description)
+        assertEquals("Sitz 8\nBrust 5\n\nGriff", workout.exercises[0].notes)
+        assertEquals("Line one\nLine two, \"quoted\" here", workout.exercises[1].notes)
+    }
+
+    @Test
     fun parsesImperialUnitsAndSingleDigitDates() {
         val csv = """
             "title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_lbs","reps","distance_miles","duration_seconds","rpe"

@@ -51,7 +51,7 @@ class CarbonLiftConverters {
         WorkoutSetEntity::class,
         BodyMeasurementEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 @TypeConverters(CarbonLiftConverters::class)
@@ -141,6 +141,40 @@ abstract class CarbonLiftDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Older imports have no source flag. Limit the repair to the minute-precision
+                // timestamps and empty metadata written by the Hevy importer.
+                val imported = """
+                    SELECT id FROM workouts
+                    WHERE routineId IS NULL AND mediaUrisJson = '[]'
+                      AND startedAtMillis % 60000 = 0 AND endedAtMillis % 60000 = 0
+                """.trimIndent()
+                val importedExercises = """
+                    workoutId IN ($imported) AND restTimerSeconds = 0 AND routineNoteSnapshot = ''
+                """.trimIndent()
+
+                fun repair(table: String, column: String, condition: String) {
+                    db.execSQL(
+                        """
+                        UPDATE $table
+                        SET $column = replace(replace($column, '\r\n', char(10)), '\n', char(10))
+                        WHERE instr($column, '\n') > 0 AND $condition
+                        """.trimIndent()
+                    )
+                }
+
+                // Match the carried-over note to its source before changing the history.
+                repair("exercises", "lastWorkoutNote", """
+                    EXISTS (SELECT 1 FROM workout_exercises
+                            WHERE exerciseId = exercises.id AND workoutNote = exercises.lastWorkoutNote
+                              AND $importedExercises)
+                """.trimIndent())
+                repair("workout_exercises", "workoutNote", importedExercises)
+                repair("workouts", "description", "id IN ($imported)")
+            }
+        }
+
         fun getInstance(context: Context): CarbonLiftDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: buildDatabase(context).also { INSTANCE = it }
@@ -154,7 +188,7 @@ abstract class CarbonLiftDatabase : RoomDatabase() {
                 CarbonLiftDatabase::class.java,
                 "carbonlift.db"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                 .addCallback(object : Callback() {
                     override fun onCreate(sqliteDb: SupportSQLiteDatabase) {
                         super.onCreate(sqliteDb)
