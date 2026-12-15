@@ -76,7 +76,6 @@ import com.carbonlift.app.data.model.ActiveSetUiState
 import com.carbonlift.app.data.model.ActiveWorkoutSession
 import com.carbonlift.app.data.model.Equipment
 import com.carbonlift.app.data.model.ExerciseType
-import com.carbonlift.app.data.model.MuscleGroup
 import com.carbonlift.app.data.model.PrBannerNotification
 import com.carbonlift.app.data.model.PrRecordDetail
 import com.carbonlift.app.data.model.SetType
@@ -89,7 +88,6 @@ import com.carbonlift.app.ui.components.CompactNumericCell
 import com.carbonlift.app.ui.components.DurationPickerSheet
 import com.carbonlift.app.ui.components.ExerciseAvatar
 import com.carbonlift.app.ui.components.ExerciseOptionsSheet
-import com.carbonlift.app.ui.components.MuscleBodyPair
 import com.carbonlift.app.ui.components.NewRecordBottomSheet
 import com.carbonlift.app.ui.components.PlateCalculatorDialog
 import com.carbonlift.app.ui.components.RestTimerPickerSheet
@@ -155,20 +153,6 @@ internal fun WorkoutEditorScreen(
 
     val completedSetsCount = session.exercises.sumOf { ex -> ex.sets.count { it.isCompleted } }
     val unfinishedSetsCount = session.exercises.sumOf { ex -> ex.sets.count { !it.isCompleted } }
-    val liveMuscles = remember(session.exercises) {
-        buildMap<MuscleGroup, Float> {
-            session.exercises.forEach { ex ->
-                val done = ex.sets.count { it.isCompleted }
-                if (done > 0) {
-                    put(ex.exercise.primaryMuscle, 1f)
-                    ex.exercise.secondaryMuscles.forEach { sec ->
-                        if (get(sec) == null) put(sec, 0.5f)
-                    }
-                }
-            }
-        }
-    }
-
     val submit = {
         if (unfinishedSetsCount > 0) showUnfinishedSetsDialog = true else onSubmit()
     }
@@ -273,7 +257,7 @@ internal fun WorkoutEditorScreen(
                             fontWeight = FontWeight.Medium
                         )
                     }
-                    MuscleBodyPair(muscleIntensities = liveMuscles, height = 44.dp)
+                    WorkoutMuscleButton(session.exercises)
                 }
                 HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
             }

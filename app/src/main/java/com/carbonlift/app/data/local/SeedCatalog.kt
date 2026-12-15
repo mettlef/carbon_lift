@@ -1053,7 +1053,7 @@ object SeedCatalog {
         ex("Lever Seated Leg Raise Crunch", Equipment.MACHINE, MuscleGroup.ABDOMINALS, "0600-PQ2AtC3"),
         ex("Rear Delt Reverse Fly (Machine)", Equipment.MACHINE, MuscleGroup.SHOULDERS, "0602-myfUsKf", secondary = listOf(MuscleGroup.TRAPS, MuscleGroup.UPPER_BACK)),
         ex("Lever Seated Reverse Fly (Parallel Grip)", Equipment.MACHINE, MuscleGroup.SHOULDERS, "0601-xiHiJcA", secondary = listOf(MuscleGroup.TRAPS, MuscleGroup.UPPER_BACK)),
-        ex("Seated Row (Machine)", Equipment.MACHINE, MuscleGroup.UPPER_BACK, "1350-7I6LNUG", secondary = listOf(MuscleGroup.BICEPS, MuscleGroup.FOREARMS)),
+        ex("Seated Row (Machine)", Equipment.MACHINE, MuscleGroup.UPPER_BACK, "1350-7I6LNUG", secondary = listOf(MuscleGroup.BICEPS, MuscleGroup.FOREARMS, MuscleGroup.LATS)),
         ex("Lever Seated Squat Calf Raise on Leg Press Machine", Equipment.MACHINE, MuscleGroup.CALVES, "1385-IeDEXTe", secondary = listOf(MuscleGroup.QUADRICEPS, MuscleGroup.HAMSTRINGS, MuscleGroup.GLUTES)),
         ex("Seated Shoulder Press (Machine)", Equipment.MACHINE, MuscleGroup.SHOULDERS, "0603-67n3r98", secondary = listOf(MuscleGroup.TRICEPS, MuscleGroup.CHEST)),
         ex("Lever Shoulder Press v. 2", Equipment.MACHINE, MuscleGroup.SHOULDERS, "0869-vqsbmL0", secondary = listOf(MuscleGroup.TRICEPS, MuscleGroup.CHEST)),

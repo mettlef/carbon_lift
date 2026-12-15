@@ -284,6 +284,9 @@ internal fun WorkoutMetadataFields(
                     fontWeight = FontWeight.Medium
                 )
             }
+            if (session.editingWorkoutId != null) {
+                WorkoutMuscleButton(session.exercises)
+            }
         }
 
         // Add a photo / video dashed card (Page 42)
