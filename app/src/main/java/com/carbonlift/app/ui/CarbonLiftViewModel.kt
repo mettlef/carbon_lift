@@ -30,6 +30,7 @@ import com.carbonlift.app.data.model.UserPreferences
 import com.carbonlift.app.data.model.WeightUnit
 import com.carbonlift.app.data.model.WorkoutWithExercises
 import com.carbonlift.app.data.model.toInputDoubleOrNull
+import com.carbonlift.app.data.repository.BackupManager
 import com.carbonlift.app.ui.util.SoundFeedbackHelper
 import java.time.DayOfWeek
 import java.time.LocalTime
@@ -599,10 +600,8 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
     fun setLivePrVolume(v: SoundVolume) = viewModelScope.launch { prefsRepository.setLivePrVolume(v) }
     fun setHasSeenIntro(seen: Boolean) = viewModelScope.launch { prefsRepository.setHasSeenIntro(seen) }
 
-    suspend fun exportBackupJson(): String = repository.exportBackupJson()
+    val backups = BackupManager(app, repository, prefsRepository)
     suspend fun exportWorkoutsHevyCsv(): String = repository.exportWorkoutsHevyCsv()
-    suspend fun importBackupJson(raw: String) = repository.importBackupJson(raw)
-    suspend fun importData(raw: String): String = repository.importData(raw)
 
     private fun defaultWorkoutTitleForTimeOfDay(): String {
         val hour = LocalTime.now().hour

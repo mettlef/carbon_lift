@@ -73,6 +73,32 @@ class PreferencesRepository(private val context: Context) {
         )
     }
 
+    suspend fun restore(settings: UserPreferences) {
+        context.dataStore.edit { p ->
+            p[Keys.PROFILE_NAME] = settings.profileName
+            p[Keys.PROFILE_PHOTO] = settings.profilePhotoUri.orEmpty()
+            p[Keys.WEIGHT_UNIT] = settings.weightUnit.name
+            p[Keys.DISTANCE_UNIT] = settings.distanceUnit.name
+            p[Keys.MEASUREMENT_UNIT] = settings.measurementUnit.name
+            p[Keys.FIRST_DAY_OF_WEEK] = settings.firstDayOfWeek.name
+            p[Keys.APP_THEME] = settings.appTheme.name
+            p[Keys.DEFAULT_REST_TIMER] = settings.defaultRestTimerSeconds
+            p[Keys.PREVIOUS_WORKOUT_MODE] = settings.previousWorkoutMode.name
+            p[Keys.KEEP_AWAKE] = settings.keepAwakeDuringWorkout
+            p[Keys.PLATE_CALCULATOR] = settings.plateCalculatorEnabled
+            p[Keys.RPE_TRACKING] = settings.rpeTrackingEnabled
+            p[Keys.INLINE_TIMER] = settings.inlineTimerEnabled
+            p[Keys.LIVE_PR_NOTIFICATION] = settings.livePrNotificationEnabled
+            p[Keys.REST_TIMER_NOTIFICATION] = settings.restTimerNotificationEnabled
+            p[Keys.TIMER_SOUND] = settings.timerSound.name
+            p[Keys.TIMER_VOLUME] = settings.timerVolume.name
+            p[Keys.CHECK_SET_VOLUME] = settings.checkSetVolume.name
+            p[Keys.LIVE_PR_VOLUME] = settings.livePrVolume.name
+            p[Keys.HAS_SEEN_INTRO] = settings.hasSeenIntro
+        }
+        CalendarWidgetUpdater.refreshAll(context)
+    }
+
     suspend fun updateProfile(name: String, photoUri: String?) {
         context.dataStore.edit { p ->
             p[Keys.PROFILE_NAME] = name.trim().ifBlank { "Athlete" }

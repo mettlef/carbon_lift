@@ -257,12 +257,14 @@
     <string name="calendar_week_starts_on">Calendar week starts on...</string>
     <string name="first_weekday_hint">This will change the calendar\'s first day of the week, as well as your graphs in the profile dashboard.</string>
     <string name="workouts_exported_in_hevy_csv_format">Workouts exported in Hevy CSV format.</string>
+    <string name="backup_missing_media">Backup saved. Some media files were unavailable and could not be included.</string>
+    <string name="legacy_backup_imported">Older backup imported. Settings were kept. Only media still on this device is available.</string>
     <string name="backup_exported_successfully">Backup exported successfully.</string>
     <string name="empty_file">Empty file</string>
     <string name="export_workouts_csv_hevy_format">Export Workouts (.csv — Hevy Format)</string>
-    <string name="export_full_backup_json">Export Full Backup (.json)</string>
+    <string name="export_full_backup">Export Full Backup (.zip)</string>
     <string name="import_data">Import Data</string>
-    <string name="export_import_hint">Export workouts in Hevy-compatible CSV (.csv) or create a full CarbonLift backup (.json) with routines, folders, and measurements. Import supports both formats.</string>
+    <string name="export_import_hint">ZIP backups include saved workouts, routines, measurements, custom exercises, settings and media. Keep the file private. Import merges records and applies the saved settings. Older JSON backups and Hevy workout CSV files are also supported.</string>
     <string name="processing">Processing...</string>
     <string name="how_to_get_started">How to get started</string>
     <string name="reusable_plans">Reusable Plans</string>
@@ -457,7 +459,7 @@
     <string name="added_exercises">, %1$d custom exercises added</string>
     <string name="skipped_duplicates">, %1$d duplicates skipped</string>
     <string name="backup_imported_successfully">Backup imported successfully.</string>
-    <string name="unsupported_import_file">Unsupported file format. Please select a CarbonLift backup (.json) or Hevy export (.csv).</string>
+    <string name="unsupported_import_file">Choose a CarbonLift backup (.zip or .json) or a Hevy workout export (.csv).</string>
     <string name="empty_hevy_file">No workouts found in the Hevy CSV file.</string>
     <string name="language">Language</string>
     <string name="training_tab">Workout</string>

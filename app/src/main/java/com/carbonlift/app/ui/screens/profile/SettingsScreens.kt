@@ -22,7 +22,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -79,6 +81,8 @@ import com.carbonlift.app.ui.util.SoundFeedbackHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.InputStream
+import java.io.OutputStream
 import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
@@ -624,14 +628,14 @@ fun FirstWeekdayScreen(
 }
 
 /**
- * Export & Import Data (supports CarbonLift JSON backups and Hevy CSV workout exports).
+ * Export & Import Data (supports CarbonLift backups and Hevy CSV workout exports).
  */
 @Composable
 fun ExportImportScreen(
     onBack: () -> Unit,
     onExportCsv: suspend () -> String,
-    onExportJson: suspend () -> String,
-    onImportData: suspend (String) -> String
+    onExportBackup: suspend (OutputStream) -> String,
+    onImportData: suspend (InputStream) -> String
 ) {
     val colors = LocalCarbonLiftColors.current
     val context = LocalContext.current
@@ -652,7 +656,7 @@ fun ExportImportScreen(
                         val data = onExportCsv()
                         context.contentResolver.openOutputStream(uri)?.use { out ->
                             out.write(data.toByteArray(Charsets.UTF_8))
-                        }
+                        } ?: throw java.io.IOException()
                     }
                 }.onSuccess {
                     isError = false
@@ -666,8 +670,8 @@ fun ExportImportScreen(
         }
     }
 
-    val exportJsonLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json")
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
         if (uri != null) {
             scope.launch {
@@ -675,14 +679,12 @@ fun ExportImportScreen(
                 statusMessage = null
                 runCatching {
                     withContext(Dispatchers.IO) {
-                        val data = onExportJson()
-                        context.contentResolver.openOutputStream(uri)?.use { out ->
-                            out.write(data.toByteArray(Charsets.UTF_8))
-                        }
+                        context.contentResolver.openOutputStream(uri)?.use { onExportBackup(it) }
+                            ?: throw java.io.IOException()
                     }
                 }.onSuccess {
                     isError = false
-                    statusMessage = context.getString(R.string.backup_exported_successfully)
+                    statusMessage = it
                 }.onFailure {
                     isError = true
                     statusMessage = context.getString(R.string.export_failed, context.getString(R.string.file_write_error))
@@ -701,9 +703,8 @@ fun ExportImportScreen(
                 statusMessage = null
                 runCatching {
                     withContext(Dispatchers.IO) {
-                        val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                        context.contentResolver.openInputStream(uri)?.use { onImportData(it) }
                             ?: error(context.getString(R.string.empty_file))
-                        onImportData(raw)
                     }
                 }.onSuccess { message ->
                     isError = false
@@ -722,7 +723,7 @@ fun ExportImportScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
+    Column(modifier = Modifier.fillMaxSize().background(colors.background).verticalScroll(rememberScrollState())) {
         SettingsTopBar(stringResource(R.string.export_import_data), onBack)
         SettingsNavRow(
             icon = Icons.Outlined.UploadFile,
@@ -735,10 +736,10 @@ fun ExportImportScreen(
         )
         SettingsNavRow(
             icon = Icons.Outlined.UploadFile,
-            title = stringResource(R.string.export_full_backup_json),
+            title = stringResource(R.string.export_full_backup),
             onClick = {
                 if (!isBusy) {
-                    exportJsonLauncher.launch("carbonlift_backup_${System.currentTimeMillis()}.json")
+                    exportBackupLauncher.launch("carbonlift_backup_${System.currentTimeMillis()}.zip")
                 }
             }
         )

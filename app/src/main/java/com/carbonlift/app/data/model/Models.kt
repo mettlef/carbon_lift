@@ -221,6 +221,7 @@ enum class MeasurementField(
     RIGHT_CALF(R.string.right_calf, getter = { it.rightCalfCm }, setter = { m, v -> m.copy(rightCalfCm = v) })
 }
 
+@Serializable
 data class UserPreferences(
     val profileName: String = "Athlete",
     val profilePhotoUri: String? = null,

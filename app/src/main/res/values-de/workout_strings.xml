@@ -260,12 +260,14 @@
     <string name="calendar_week_starts_on">Kalenderwoche beginnt am …</string>
     <string name="first_weekday_hint">Die Auswahl gilt für den Kalender und die Diagramme in deinem Profil.</string>
     <string name="workouts_exported_in_hevy_csv_format">Workouts im Hevy-CSV-Format exportiert.</string>
+    <string name="backup_missing_media">Sicherung gespeichert. Einige Mediendateien waren nicht verfügbar und fehlen in der Sicherung.</string>
+    <string name="legacy_backup_imported">Ältere Sicherung importiert. Deine Einstellungen bleiben erhalten. Nur noch auf diesem Gerät vorhandene Medien sind verfügbar.</string>
     <string name="backup_exported_successfully">Sicherung erfolgreich exportiert.</string>
     <string name="empty_file">Leere Datei</string>
     <string name="export_workouts_csv_hevy_format">Workouts exportieren (.csv im Hevy-Format)</string>
-    <string name="export_full_backup_json">Vollständige Sicherung exportieren (.json)</string>
+    <string name="export_full_backup">Vollständige Sicherung exportieren (.zip)</string>
     <string name="import_data">Daten importieren</string>
-    <string name="export_import_hint">Exportiere Workouts im Hevy-Format (.csv) oder erstelle eine vollständige Sicherung (.json) mit Routinen, Ordnern und Messungen. Du kannst beide Formate importieren.</string>
+    <string name="export_import_hint">ZIP-Sicherungen enthalten gespeicherte Workouts, Routinen, Messungen, eigene Übungen, Einstellungen und Medien. Bewahre die Datei sicher auf. Der Import führt Daten zusammen und übernimmt die gesicherten Einstellungen. Ältere JSON-Sicherungen und Hevy-Exporte im CSV-Format werden ebenfalls unterstützt.</string>
     <string name="processing">Wird verarbeitet …</string>
     <string name="how_to_get_started">Erste Schritte</string>
     <string name="reusable_plans">Wiederverwendbare Trainingspläne</string>
@@ -460,7 +462,7 @@
     <string name="added_exercises">, %1$d eigene Übungen hinzugefügt</string>
     <string name="skipped_duplicates">, %1$d Duplikate übersprungen</string>
     <string name="backup_imported_successfully">Sicherung erfolgreich importiert.</string>
-    <string name="unsupported_import_file">Dateiformat nicht unterstützt. Wähle eine CarbonLift-Sicherung (.json) oder einen Hevy-Export (.csv).</string>
+    <string name="unsupported_import_file">Wähle eine CarbonLift-Sicherung (.zip oder .json) oder einen Hevy-Export (.csv).</string>
     <string name="empty_hevy_file">Keine Workouts in der Hevy-Datei gefunden.</string>
     <string name="language">Sprache</string>
     <string name="training_tab">Training</string>

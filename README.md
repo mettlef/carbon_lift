@@ -42,7 +42,15 @@ An open-source Android workout & strength tracker inspired by clean gym-logging 
 - **Deep Analytics & History**
   - Muscle distribution radar chart, anatomical front/back muscle intensity diagram, set counts per muscle, 1RM & volume progression charts, workout calendar, and body measurements tracking.
 - **100% Offline & Portable**
-  - Everything lives locally on your device. Export and import full JSON backups anytime, and choose your preferred Weight (`kg`/`lbs`), Distance (`km`/`mi`), and Measurement (`cm`/`in`) units.
+  - Everything lives locally on your device. Export a full ZIP backup or share workout history in Hevy CSV format.
+
+## Back up and restore
+
+1. Finish any active workout. In **Settings → Export & Import Data**, choose **Export Full Backup (.zip)**.
+2. Save the file outside the app, for example in Downloads. The ZIP contains your saved workouts, records, routines, folders, measurements, custom exercises, profile, preferences and attached media. Keep it private because it is unencrypted.
+3. On the destination device, choose **Import Data** and select the intact ZIP. CarbonLift merges records, skips identical entries and applies the saved settings. Android 13 and later also support restoring the app language.
+
+Older JSON backups still import. They leave settings unchanged and can only reuse attachments still present on the device. CSV transfers completed workout sets and notes only.
 
 ---
 
@@ -52,7 +60,7 @@ An open-source Android workout & strength tracker inspired by clean gym-logging 
 - **UI:** Jetpack Compose + Material 3 (Dark & Light themes)
 - **Persistence:** Room (SQLite) + Jetpack DataStore
 - **Media:** Coil (GIF & image loading)
-- **Serialization:** Kotlinx Serialization (JSON backup/restore)
+- **Serialization:** Kotlinx Serialization (JSON manifest with streamed ZIP attachments)
 
 ---
 

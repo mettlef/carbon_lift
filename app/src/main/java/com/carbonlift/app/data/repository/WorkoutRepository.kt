@@ -5,6 +5,7 @@ import com.carbonlift.app.R
 import com.carbonlift.app.data.local.BodyMeasurementEntity
 import com.carbonlift.app.data.local.CarbonLiftDatabase
 import com.carbonlift.app.data.local.ExerciseEntity
+import com.carbonlift.app.data.local.SeedCatalog
 import com.carbonlift.app.data.local.RoutineEntity
 import com.carbonlift.app.data.local.RoutineExerciseEntity
 import com.carbonlift.app.data.local.RoutineExerciseRelation
@@ -29,6 +30,7 @@ import com.carbonlift.app.data.model.RoutineSetTemplate
 import com.carbonlift.app.data.model.RoutineWithExercises
 import com.carbonlift.app.data.model.SetType
 import com.carbonlift.app.data.model.UnitFormatter
+import com.carbonlift.app.data.model.UserPreferences
 import com.carbonlift.app.data.model.WorkoutExerciseItem
 import com.carbonlift.app.data.model.WorkoutSet
 import com.carbonlift.app.data.model.WorkoutWithExercises
@@ -50,7 +52,9 @@ data class BackupPayload(
     val routines: List<RoutineWithExercises> = emptyList(),
     val workouts: List<WorkoutWithExercises> = emptyList(),
     val measurements: List<BodyMeasurement> = emptyList(),
-    val perSideBuiltIns: List<String> = emptyList()
+    val perSideBuiltIns: List<String> = emptyList(),
+    val preferences: UserPreferences? = null,
+    val languageTags: String? = null
 )
 
 data class PreviousExerciseLookup(
@@ -365,74 +369,79 @@ class WorkoutRepository(
         if (workoutDuration > state.maxSessionDurationSeconds) state.maxSessionDurationSeconds = workoutDuration
     }
 
-    suspend fun saveWorkout(workout: WorkoutWithExercises): Long {
-        return db.withTransaction {
-            val isEditing = workout.id > 0L
-            val workoutId = workoutDao.insertWorkout(
-                WorkoutEntity(
-                    id = workout.id,
-                    name = workout.name.trim().ifEmpty { resources.getString(R.string.workout) },
-                    routineId = workout.routineId,
-                    startedAtMillis = workout.startedAtMillis,
-                    endedAtMillis = workout.endedAtMillis,
-                    durationSeconds = workout.durationSeconds,
-                    description = workout.description.trim(),
-                    mediaUrisJson = json.encodeToString(workout.mediaUris)
-                )
+    suspend fun saveWorkout(workout: WorkoutWithExercises): Long =
+        db.withTransaction { writeWorkout(workout, restoring = false) }.also { onWorkoutsChanged() }
+
+    // Backup sets already carry their historical badges. Re-evaluating them against
+    // today's database changes records and scans the full history for every exercise.
+    private suspend fun writeWorkout(workout: WorkoutWithExercises, restoring: Boolean): Long {
+        val isEditing = workout.id > 0L
+        val workoutId = workoutDao.insertWorkout(
+            WorkoutEntity(
+                id = workout.id,
+                name = workout.name.trim().ifEmpty { resources.getString(R.string.workout) },
+                routineId = workout.routineId,
+                startedAtMillis = workout.startedAtMillis,
+                endedAtMillis = workout.endedAtMillis,
+                durationSeconds = workout.durationSeconds,
+                description = workout.description.trim(),
+                mediaUrisJson = json.encodeToString(workout.mediaUris)
             )
-            if (isEditing) {
-                workoutDao.deleteWorkoutExercises(workoutId)
+        )
+        if (isEditing) {
+            workoutDao.deleteWorkoutExercises(workoutId)
+        }
+
+        val prStates = mutableMapOf<Long, MutablePrState>()
+        workout.exercises.forEachIndexed { idx, exItem ->
+            val state = if (restoring) null else prStates.getOrPut(exItem.exercise.id) {
+                getHistoricalPrThresholds(exItem.exercise.id, excludeWorkoutId = workoutId).toMutableState()
             }
 
-            val prStates = mutableMapOf<Long, MutablePrState>()
-            workout.exercises.forEachIndexed { idx, exItem ->
-                val state = prStates.getOrPut(exItem.exercise.id) {
-                    getHistoricalPrThresholds(exItem.exercise.id, excludeWorkoutId = workoutId).toMutableState()
-                }
-
-                val wxId = workoutDao.insertWorkoutExercise(
-                    WorkoutExerciseEntity(
-                        workoutId = workoutId,
-                        exerciseId = exItem.exercise.id,
-                        sortOrder = idx,
-                        restTimerSeconds = exItem.restTimerSeconds,
-                        routineNoteSnapshot = exItem.routineNoteSnapshot,
-                        workoutNote = exItem.workoutNote.trim()
-                    )
+            val wxId = workoutDao.insertWorkoutExercise(
+                WorkoutExerciseEntity(
+                    workoutId = workoutId,
+                    exerciseId = exItem.exercise.id,
+                    sortOrder = idx,
+                    restTimerSeconds = exItem.restTimerSeconds,
+                    routineNoteSnapshot = exItem.routineNoteSnapshot,
+                    workoutNote = exItem.workoutNote.trim()
                 )
+            )
 
-                val setEntities = exItem.sets.mapIndexed { sIdx, s ->
-                    val badges = evaluateAndAdvancePrs(
-                        type = exItem.exercise.exerciseType,
-                        set = s,
-                        state = state
-                    )
-                    WorkoutSetEntity(
-                        workoutExerciseId = wxId,
-                        sortOrder = sIdx,
-                        setType = s.setType,
-                        weightKg = s.weightKg,
-                        reps = s.reps,
-                        durationSeconds = s.durationSeconds,
-                        distanceKm = s.distanceKm,
-                        rpe = s.rpe,
-                        isCompleted = s.isCompleted,
-                        prBadgesJson = json.encodeToString(badges)
-                    )
-                }
-                if (setEntities.isNotEmpty()) {
-                    workoutDao.insertWorkoutSets(setEntities)
-                }
+            val setEntities = exItem.sets.mapIndexed { sIdx, s ->
+                val badges = if (state == null) s.prBadges else evaluateAndAdvancePrs(
+                    type = exItem.exercise.exerciseType,
+                    set = s,
+                    state = state
+                )
+                WorkoutSetEntity(
+                    workoutExerciseId = wxId,
+                    sortOrder = sIdx,
+                    setType = s.setType,
+                    weightKg = s.weightKg,
+                    reps = s.reps,
+                    durationSeconds = s.durationSeconds,
+                    distanceKm = s.distanceKm,
+                    rpe = s.rpe,
+                    isCompleted = s.isCompleted,
+                    prBadgesJson = json.encodeToString(badges)
+                )
+            }
+            if (setEntities.isNotEmpty()) {
+                workoutDao.insertWorkoutSets(setEntities)
+            }
 
-                // Update recent exercise timestamp & carry-over workout note to next workout
+            // Update recent exercise timestamp & carry-over workout note to next workout
+            if (!restoring || workout.startedAtMillis >= exItem.exercise.lastUsedAt) {
                 exerciseDao.updateUsageAndNote(
                     exerciseId = exItem.exercise.id,
                     timestamp = workout.startedAtMillis,
                     note = exItem.workoutNote.trim()
                 )
             }
-            workoutId
-        }.also { onWorkoutsChanged() }
+        }
+        return workoutId
     }
 
     suspend fun deleteWorkout(workoutId: Long) {
@@ -452,13 +461,21 @@ class WorkoutRepository(
 
     // --- Export / Import ---
 
-    suspend fun exportBackupJson(): String {
+    internal suspend fun snapshot(): BackupPayload = db.withTransaction {
         val exercises = exerciseDao.getAllOnce()
         val folders = routineDao.getFoldersOnce().map { it.toDomain() }
-        val routines = routineDao.getRoutinesOnce().map { it.toDomain() }
-        val workouts = workoutDao.getAllWorkoutsOnce().map { it.toDomain() }
+        // Media for custom exercises is stored once in customExercises. Do not
+        // duplicate private device paths inside every historical exercise.
+        val routines = routineDao.getRoutinesOnce().map { relation ->
+            val routine = relation.toDomain()
+            routine.copy(exercises = routine.exercises.map { it.copy(exercise = it.exercise.copy(imageUri = null)) })
+        }
+        val workouts = workoutDao.getAllWorkoutsOnce().map { relation ->
+            val workout = relation.toDomain()
+            workout.copy(exercises = workout.exercises.map { it.copy(exercise = it.exercise.copy(imageUri = null)) })
+        }
         val measurements = measurementDao.getAllOnce().map { it.toDomain() }
-        val payload = BackupPayload(
+        BackupPayload(
             customExercises = exercises.filter { it.isCustom }.map { it.toDomain() },
             perSideBuiltIns = exercises.filter { !it.isCustom && it.weightPerSide }.map { it.name },
             folders = folders,
@@ -466,7 +483,6 @@ class WorkoutRepository(
             workouts = workouts,
             measurements = measurements
         )
-        return json.encodeToString(payload)
     }
 
     suspend fun exportWorkoutsHevyCsv(): String {
@@ -474,24 +490,24 @@ class WorkoutRepository(
         return HevyCsvExporter.exportWorkouts(workouts)
     }
 
-    suspend fun importBackupJson(rawJson: String) {
-        val payload = json.decodeFromString<BackupPayload>(rawJson)
+    internal suspend fun restoreBackup(payload: BackupPayload) {
         db.withTransaction {
-            val allExistingExercises = exerciseDao.getAllOnce()
-            val exerciseIdMap = mutableMapOf<Long, Long>()
-
-            for (ex in allExistingExercises) {
-                if (!ex.isCustom && ex.name in payload.perSideBuiltIns) {
-                    exerciseDao.setWeightPerSide(ex.id, true)
-                }
+            // A restore can start before the asynchronous first-launch seed finishes.
+            if (exerciseDao.count() == 0 || routineDao.folderCount() == 0) {
+                CarbonLiftDatabase.ensureDefaults(db)
+            }
+            val catalog = exerciseDao.getAllOnce()
+            val builtIns = catalog.filterNot { it.isCustom }.associateBy { it.name.lowercase() }
+            val perSide = payload.perSideBuiltIns.toSet()
+            for (ex in builtIns.values) {
+                if (ex.name in perSide && !ex.weightPerSide) exerciseDao.setWeightPerSide(ex.id, true)
             }
 
-            // Match or insert custom exercises
+            val custom = catalog.filter { it.isCustom }.matchesBy { it.toDomain().backupKey() }
+            val customIds = mutableMapOf<Long, Long>()
             for (ex in payload.customExercises) {
-                val existing = allExistingExercises.find {
-                    it.name.equals(ex.name, ignoreCase = true) && it.equipment == ex.equipment
-                }
-                val newId = existing?.id ?: exerciseDao.insert(
+                val match = custom[ex.backupKey()]?.removeFirstOrNull()
+                val id = match?.id ?: exerciseDao.insert(
                     ExerciseEntity(
                         name = ex.name,
                         equipment = ex.equipment,
@@ -501,96 +517,90 @@ class WorkoutRepository(
                         isCustom = true,
                         imageUri = ex.imageUri,
                         lastWorkoutNote = ex.lastWorkoutNote,
-                        lastUsedAt = ex.lastUsedAt
+                        lastUsedAt = ex.lastUsedAt,
+                        isDeleted = ex.isDeleted,
+                        weightPerSide = ex.weightPerSide
                     )
                 )
-                if (ex.weightPerSide) exerciseDao.setWeightPerSide(newId, true)
-                exerciseIdMap[ex.id] = newId
+                if (match != null) {
+                    val updated = match.copy(
+                        imageUri = match.imageUri ?: ex.imageUri,
+                        weightPerSide = match.weightPerSide || ex.weightPerSide
+                    )
+                    if (updated != match) exerciseDao.update(updated)
+                }
+                customIds[ex.id] = id
+            }
+            val localExercises = exerciseDao.getAllOnce().associate { it.id to it.toDomain() }
+            fun resolve(ex: Exercise): Exercise {
+                val name = ex.name.lowercase()
+                val id = customIds[ex.id] ?: builtIns[name]?.id
+                    ?: SeedCatalog.legacyNameToHevyName[name]?.let { builtIns[it.lowercase()]?.id }
+                return localExercises[id] ?: throw IllegalArgumentException(resources.getString(R.string.invalid_file))
             }
 
-            // Ensure folders
-            val folderIdMap = mutableMapOf<Long, Long>()
-            folderIdMap[CarbonLiftDatabase.DEFAULT_FOLDER_ID] = CarbonLiftDatabase.DEFAULT_FOLDER_ID
-            val existingFolders = routineDao.getFoldersOnce()
+            val defaultId = CarbonLiftDatabase.DEFAULT_FOLDER_ID
+            val folderIds = mutableMapOf(defaultId to defaultId)
+            val folders = routineDao.getFoldersOnce().filterNot { it.isDefault }.matchesBy { it.name }
             for (f in payload.folders) {
                 if (f.isDefault) {
-                    folderIdMap[f.id] = CarbonLiftDatabase.DEFAULT_FOLDER_ID
+                    folderIds[f.id] = defaultId
+                    routineDao.setFolderExpanded(defaultId, f.isExpanded)
                 } else {
-                    val existing = existingFolders.find { it.name.equals(f.name, ignoreCase = true) }
-                    val newId = existing?.id ?: routineDao.insertFolder(
-                        RoutineFolderEntity(
-                            name = f.name,
-                            sortOrder = f.sortOrder,
-                            isDefault = false,
-                            isExpanded = f.isExpanded
-                        )
+                    folderIds[f.id] = folders[f.name]?.removeFirstOrNull()?.id ?: routineDao.insertFolder(
+                        RoutineFolderEntity(name = f.name, sortOrder = f.sortOrder, isExpanded = f.isExpanded)
                     )
-                    folderIdMap[f.id] = newId
                 }
             }
 
-            val refreshedExercises = exerciseDao.getAllOnce()
-            fun resolveExerciseId(ex: Exercise): Long {
-                exerciseIdMap[ex.id]?.let { return it }
-                val byName = refreshedExercises.find {
-                    it.name.equals(ex.name, ignoreCase = true) && it.equipment == ex.equipment
-                } ?: refreshedExercises.find { it.name.equals(ex.name, ignoreCase = true) }
-                return byName?.id ?: refreshedExercises.first().id
-            }
-
+            val routineIds = mutableMapOf<Long, Long>()
+            val routines = routineDao.getRoutinesOnce().map { it.toDomain() }.matchesBy { it.backupKey() }
             for (r in payload.routines) {
-                val mappedExercises = r.exercises.map { rx ->
-                    rx.copy(exercise = rx.exercise.copy(id = resolveExerciseId(rx.exercise)))
-                }
-                saveRoutine(
-                    id = 0L,
-                    folderId = folderIdMap[r.folderId] ?: CarbonLiftDatabase.DEFAULT_FOLDER_ID,
-                    name = r.name,
-                    exercises = mappedExercises
+                val plan = r.copy(
+                    folderId = folderIds[r.folderId] ?: defaultId,
+                    exercises = r.exercises.map { it.copy(exercise = resolve(it.exercise)) }
                 )
+                routineIds[r.id] = routines[plan.backupKey()]?.removeFirstOrNull()?.id
+                    ?: saveRoutine(folderId = plan.folderId, name = plan.name, exercises = plan.exercises)
             }
 
-            for (w in payload.workouts) {
-                val mappedExercises = w.exercises.map { wx ->
-                    wx.copy(exercise = wx.exercise.copy(id = resolveExerciseId(wx.exercise)))
+            val workouts = workoutDao.getAllWorkoutsOnce().map { it.toDomain() }.matchesBy { it.backupKey() }
+            // Replay oldest first so the most recent note is the one offered next time.
+            for (w in payload.workouts.sortedWith(compareBy({ it.startedAtMillis }, { it.id }))) {
+                val workout = w.copy(
+                    id = 0L,
+                    routineId = routineIds[w.routineId],
+                    exercises = w.exercises.map { it.copy(exercise = resolve(it.exercise)) }
+                )
+                if (workouts[workout.backupKey()]?.removeFirstOrNull() == null) {
+                    writeWorkout(workout, restoring = true)
                 }
-                saveWorkout(w.copy(id = 0L, exercises = mappedExercises))
             }
 
-            for (m in payload.measurements) {
-                saveMeasurement(m.copy(id = 0L))
+            val measurements = measurementDao.getAllOnce().map { it.toDomain() }.matchesBy { it.copy(id = 0L) }
+            for (m in payload.measurements.sortedBy { it.id }) {
+                val entry = m.copy(id = 0L)
+                if (measurements[entry]?.removeFirstOrNull() == null) saveMeasurement(entry)
             }
         }
         onWorkoutsChanged()
     }
 
-    suspend fun importData(rawText: String): String {
-        val cleaned = rawText.trimStart('\uFEFF').trim()
-        return when {
-            HevyCsvImporter.looksLikeCsv(cleaned) -> {
-                val summary = importHevyCsv(cleaned)
-                if (summary.workoutsImported == 0 && summary.workoutsSkippedDuplicates > 0) {
-                    resources.getString(R.string.already_imported, summary.workoutsSkippedDuplicates)
-                } else {
-                    buildString {
-                        append(resources.getString(R.string.imported_counts, summary.workoutsImported, summary.setsImported))
-                        if (summary.customExercisesCreated > 0) {
-                            append(resources.getString(R.string.added_exercises, summary.customExercisesCreated))
-                        }
-                        if (summary.workoutsSkippedDuplicates > 0) {
-                            append(resources.getString(R.string.skipped_duplicates, summary.workoutsSkippedDuplicates))
-                        }
-                        append(".")
-                    }
+    internal suspend fun importCsv(cleaned: String): String {
+        val summary = importHevyCsv(cleaned)
+        return if (summary.workoutsImported == 0 && summary.workoutsSkippedDuplicates > 0) {
+            resources.getString(R.string.already_imported, summary.workoutsSkippedDuplicates)
+        } else {
+            buildString {
+                append(resources.getString(R.string.imported_counts, summary.workoutsImported, summary.setsImported))
+                if (summary.customExercisesCreated > 0) {
+                    append(resources.getString(R.string.added_exercises, summary.customExercisesCreated))
                 }
+                if (summary.workoutsSkippedDuplicates > 0) {
+                    append(resources.getString(R.string.skipped_duplicates, summary.workoutsSkippedDuplicates))
+                }
+                append(".")
             }
-            cleaned.startsWith("{") -> {
-                importBackupJson(cleaned)
-                resources.getString(R.string.backup_imported_successfully)
-            }
-            else -> throw IllegalArgumentException(
-                resources.getString(R.string.unsupported_import_file)
-            )
         }
     }
 
@@ -1196,3 +1206,26 @@ fun computePrBadges(
     )
     return evaluateAndAdvancePrs(type, set, state)
 }
+
+// Database IDs are local. Match by content after resolving exercise and folder IDs.
+// Consume each match once to preserve intentionally identical entries in a backup.
+private fun <T, K> List<T>.matchesBy(key: (T) -> K) =
+    groupBy(key).mapValues { ArrayDeque(it.value) }
+
+private fun Exercise.backupKey() = copy(
+    id = 0, lastUsedAt = 0, lastWorkoutNote = "", weightPerSide = false, imageUri = null
+)
+
+private fun RoutineWithExercises.backupKey() = copy(
+    id = 0, sortOrder = 0,
+    exercises = exercises.map { item ->
+        item.copy(id = 0, sets = item.sets.map { it.copy(id = 0) })
+    }
+)
+
+private fun WorkoutWithExercises.backupKey() = copy(
+    id = 0,
+    exercises = exercises.map { item ->
+        item.copy(id = 0, sets = item.sets.map { it.copy(id = 0, prBadges = emptyList()) })
+    }
+)
