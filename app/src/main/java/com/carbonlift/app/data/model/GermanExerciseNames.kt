@@ -398,6 +398,7 @@ private fun MutableMap<String, String>.addC() {
     put("Cable Standing Back Wrist Curl", "Handgelenkbeugen hinter dem Rücken im Stand (Kabelzug)")
     put("Cable Standing Calf Raise", "Wadenheben im Stand (Kabelzug)")
     put("Cable Standing Cross-Over High Reverse Fly", "Hohe Reverse Fliegende über Kreuz im Stand (Kabelzug)")
+    put("Cable Standing Cross-Over Pulldown", "Latzug über Kreuz im Stand (Kabelzug)")
     put("Cable Standing Crunch", "Crunch im Stand (Kabelzug)")
     put("Cable Standing Crunch (With Rope Attachment)", "Crunch im Stand mit Seil (Kabelzug)")
     put("Cable Standing Fly", "Fliegende im Stand (Kabelzug)")

@@ -12,6 +12,13 @@ import java.io.File
 class SeedCatalogIntegrityTest {
 
     @Test
+    fun cableLatPulldownUsesSeatedBarDemoAndKeepsStandingVariantSeparate() {
+        val exercises = SeedCatalog.defaultExercises.associateBy { it.name }
+        assertEquals("file:///android_asset/gifs/0150-eYnzaCm.gif", exercises.getValue("Lat Pulldown (Cable)").imageUri)
+        assertEquals("file:///android_asset/gifs/2330-LEprlgG.gif", exercises.getValue("Cable Standing Cross-Over Pulldown").imageUri)
+    }
+
+    @Test
     fun seedCatalogHasUniqueNamesValidMusclesAndMatchingGifAssets() {
         val exercises = SeedCatalog.defaultExercises
         assertTrue("Expected built-in CarbonLift catalog to be populated", exercises.isNotEmpty())
