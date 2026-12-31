@@ -41,6 +41,9 @@ This project is a fork of [Evilcmd/CarbonLift](https://github.com/Evilcmd/Carbon
   - `Weight & Reps`, `Bodyweight Reps`, `Weighted Bodyweight`, `Assisted Bodyweight`, `Duration`, `Duration & Weight`, `Distance & Duration`, and `Weight & Distance`.
 - **Fast Live Workout Logging**
   - Warm-up & working sets, previous performance lookup (any workout or same routine), inline/modal rest timer with custom sound & volume controls, optional RPE tracking, and built-in barbell plate calculator.
+  - Edit weights and reps with a compact keypad that keeps the selected set visible.
+  - The stopwatch and timers for workouts, rest periods and timed sets keep counting while the screen is locked.
+  - Turn on **Mute all sounds** under **Profile → Settings → Workouts → Sounds** to keep vibration and silence workout alerts without changing individual volumes.
   - **Live PR Detection:** Real-time personal record badges for Heaviest Weight, Estimated 1RM, Best Set Volume, Best Reps, and type-specific equivalents.
 - **Unlimited Routines & Folders**
   - Organize workouts into custom folders with no artificial caps or paywalls.
