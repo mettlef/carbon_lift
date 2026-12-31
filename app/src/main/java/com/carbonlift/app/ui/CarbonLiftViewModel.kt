@@ -1,6 +1,14 @@
 package com.carbonlift.app.ui
 
+import android.app.AlarmManager
 import android.app.Application
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.SystemClock
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.carbonlift.app.CarbonLiftApp
@@ -251,52 +259,62 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
         _routineDraft.value = null
     }
 
-    private var tickerJob: Job? = null
-
-    init {
-        startBackgroundTicker()
+    private val workoutClock = ElapsedCounter()
+    private val stopwatchClock = ElapsedCounter()
+    private var restDeadline: Long? = null
+    private val alarms = app.getSystemService(AlarmManager::class.java)
+    private val restAction = "${app.packageName}.REST_FINISHED"
+    private val restAlarm = PendingIntent.getBroadcast(
+        app, 0, Intent(restAction).setPackage(app.packageName), PendingIntent.FLAG_IMMUTABLE
+    )
+    private val restReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = refreshTimers()
     }
 
-    private fun startBackgroundTicker() {
-        tickerJob?.cancel()
-        tickerJob = viewModelScope.launch {
+    init {
+        ContextCompat.registerReceiver(
+            app, restReceiver, IntentFilter(restAction), ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        viewModelScope.launch {
             while (true) {
                 delay(1_000L)
-                // Tick workout duration
-                liveEditor.state.update { session ->
-                    if (session != null && session.editingWorkoutId == null) {
-                        val updatedExercises = session.exercises.map { ex ->
-                            val updatedSets = ex.sets.map { s ->
-                                if (s.isTimerRunning) {
-                                    s.copy(durationSecondsInput = (s.durationSecondsInput ?: 0) + 1)
-                                } else s
-                            }
-                            ex.copy(sets = updatedSets)
-                        }
-                        session.copy(
-                            elapsedSeconds = session.elapsedSeconds + 1,
-                            exercises = updatedExercises
-                        )
-                    } else session
-                }
-
-                // Tick rest timer
-                if (_isRestTimerRunning.value) {
-                    val next = _restTimerRemainingSeconds.value - 1
-                    if (next <= 0) {
-                        _restTimerRemainingSeconds.value = 0
-                        _isRestTimerRunning.value = false
-                        SoundFeedbackHelper.playTimerFinished(app, preferences.value)
-                    } else {
-                        _restTimerRemainingSeconds.value = next
-                    }
-                }
-
-                // Tick stopwatch
-                if (_isStopwatchRunning.value) {
-                    _stopwatchSeconds.value += 1
-                }
+                refreshTimers()
             }
+        }
+    }
+
+    override fun onCleared() {
+        alarms.cancel(restAlarm)
+        app.unregisterReceiver(restReceiver)
+        super.onCleared()
+    }
+
+    fun refreshTimers() {
+        val now = SystemClock.elapsedRealtime()
+        if (liveEditor.state.value != null) {
+            val seconds = workoutClock.takeSeconds(now)
+            liveEditor.state.update { it?.advanceTimers(seconds) }
+        }
+        if (_isStopwatchRunning.value) {
+            _stopwatchSeconds.value += stopwatchClock.takeSeconds(now)
+        }
+        val deadline = restDeadline ?: return
+        val remaining = remainingSeconds(deadline, now)
+        _restTimerRemainingSeconds.value = remaining
+        if (remaining == 0) {
+            setRestDeadline(null)
+            SoundFeedbackHelper.playTimerFinished(app, preferences.value)
+        }
+    }
+
+    private fun setRestDeadline(deadline: Long?) {
+        restDeadline = deadline
+        _isRestTimerRunning.value = deadline != null
+        if (deadline == null) {
+            alarms.cancel(restAlarm)
+        } else {
+            // Let Android wake the phone without holding a wake lock throughout the rest.
+            alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, deadline, restAlarm)
         }
     }
 
@@ -311,6 +329,7 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
     fun startEmptyWorkout() {
         val prefs = preferences.value
         val defaultTitle = defaultWorkoutTitleForTimeOfDay()
+        workoutClock.start(SystemClock.elapsedRealtime())
         liveEditor.state.value = ActiveWorkoutSession(
             title = defaultTitle,
             startedAtMillis = System.currentTimeMillis(),
@@ -318,7 +337,7 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
             exercises = emptyList()
         )
         _restTimerTargetSeconds.value = prefs.defaultRestTimerSeconds.takeIf { it > 0 } ?: 75
-        _restTimerRemainingSeconds.value = _restTimerTargetSeconds.value
+        resetRestTimer()
         _isWorkoutExpanded.value = true
     }
 
@@ -368,6 +387,7 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
                     previousSets = prev.sets
                 )
             }
+            workoutClock.start(SystemClock.elapsedRealtime())
             liveEditor.state.value = ActiveWorkoutSession(
                 routineId = routine.id,
                 title = routine.name,
@@ -421,14 +441,16 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
         if (seconds <= 0) return
         _restTimerTargetSeconds.value = seconds
         _restTimerRemainingSeconds.value = seconds
-        _isRestTimerRunning.value = true
+        setRestDeadline(SystemClock.elapsedRealtime() + _restTimerRemainingSeconds.value * 1000L)
     }
 
     fun adjustRestTimer(deltaSeconds: Int) {
+        refreshTimers()
         val isPausedMidCountdown = !_isRestTimerRunning.value &&
             _restTimerRemainingSeconds.value in 1 until _restTimerTargetSeconds.value
         if (_isRestTimerRunning.value || isPausedMidCountdown) {
             val updated = (_restTimerRemainingSeconds.value + deltaSeconds).coerceAtLeast(5)
+            restDeadline?.let { setRestDeadline(it + (updated - _restTimerRemainingSeconds.value) * 1000L) }
             _restTimerRemainingSeconds.value = updated
             if (updated > _restTimerTargetSeconds.value) {
                 _restTimerTargetSeconds.value = updated
@@ -442,21 +464,23 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
 
     fun toggleRestTimerRunning() {
         if (_isRestTimerRunning.value) {
-            _isRestTimerRunning.value = false
+            refreshTimers()
+            setRestDeadline(null)
         } else {
             if (_restTimerRemainingSeconds.value <= 0) {
                 _restTimerRemainingSeconds.value = _restTimerTargetSeconds.value
             }
-            _isRestTimerRunning.value = true
+            setRestDeadline(SystemClock.elapsedRealtime() + _restTimerRemainingSeconds.value * 1000L)
         }
     }
 
     fun resetRestTimer() {
-        _isRestTimerRunning.value = false
+        setRestDeadline(null)
         _restTimerRemainingSeconds.value = _restTimerTargetSeconds.value
     }
 
     fun toggleStopwatch() {
+        if (_isStopwatchRunning.value) refreshTimers() else stopwatchClock.start(SystemClock.elapsedRealtime())
         _isStopwatchRunning.value = !_isStopwatchRunning.value
     }
 
@@ -468,10 +492,11 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
     fun discardActiveWorkout() {
         liveEditor.state.value = null
         _isWorkoutExpanded.value = false
-        _isRestTimerRunning.value = false
+        setRestDeadline(null)
     }
 
     fun saveActiveWorkout(onSaved: (Long) -> Unit) {
+        refreshTimers()
         liveEditor.save { id ->
             discardActiveWorkout()
             onSaved(id)

@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -108,8 +109,11 @@ import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
 import com.carbonlift.app.widget.CalendarWidgetUpdater
 
 class MainActivity : ComponentActivity() {
+    private val vm: CarbonLiftViewModel by viewModels()
+
     override fun onResume() {
         super.onResume()
+        vm.refreshTimers()
         CalendarWidgetUpdater.refreshAll(this)
     }
 
@@ -117,7 +121,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val vm: CarbonLiftViewModel = viewModel()
             val loadedPrefs by vm.loadedPreferences.collectAsState()
             var showIntroOverlay by remember { mutableStateOf(false) }
 
