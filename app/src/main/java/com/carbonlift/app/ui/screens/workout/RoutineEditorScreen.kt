@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -34,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -63,6 +63,7 @@ import com.carbonlift.app.ui.components.ExerciseAvatar
 import com.carbonlift.app.ui.components.ExerciseOptionsSheet
 import com.carbonlift.app.ui.components.weightColumnLabel
 import com.carbonlift.app.ui.components.RestTimerPickerSheet
+import com.carbonlift.app.ui.components.SetEditorList
 import com.carbonlift.app.ui.components.SetTypeBadge
 import com.carbonlift.app.ui.components.SetTypeSelectorSheet
 import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
@@ -128,7 +129,7 @@ fun RoutineEditorScreen(
         }
         HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
 
-        LazyColumn(
+        SetEditorList(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 32.dp)
         ) {
@@ -546,86 +547,88 @@ private fun RoutineExerciseEditorBlock(
         var normalIdx = 0
         exDraft.sets.forEach { set ->
             val displayNum = if (set.setType == SetType.WARMUP) 0 else { normalIdx++; normalIdx }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Box(modifier = Modifier.width(38.dp), contentAlignment = Alignment.Center) {
-                    SetTypeBadge(
-                        setType = set.setType,
-                        displayIndex = displayNum,
-                        onClick = { onSetBadgeClick(set) }
-                    )
-                }
-                if (type.hasWeight) {
-                    CompactNumericCell(
-                        value = set.weightInput,
-                        placeholder = "-",
-                        onValueChange = { txt -> onUpdateSet(set.localId) { it.copy(weightInput = txt) } },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                if (type.hasReps) {
-                    if (exDraft.useRepRange) {
-                        Row(
-                            modifier = Modifier.weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+            key(set.localId) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(modifier = Modifier.width(38.dp), contentAlignment = Alignment.Center) {
+                        SetTypeBadge(
+                            setType = set.setType,
+                            displayIndex = displayNum,
+                            onClick = { onSetBadgeClick(set) }
+                        )
+                    }
+                    if (type.hasWeight) {
+                        CompactNumericCell(
+                            value = set.weightInput,
+                            placeholder = "-",
+                            onValueChange = { txt -> onUpdateSet(set.localId) { it.copy(weightInput = txt) } },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (type.hasReps) {
+                        if (exDraft.useRepRange) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                CompactNumericCell(
+                                    value = set.repsInput,
+                                    placeholder = "min",
+                                    keyboardType = KeyboardType.Number,
+                                    onValueChange = { txt -> onUpdateSet(set.localId) { it.copy(repsInput = txt) } },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text("-", color = colors.textSecondary)
+                                CompactNumericCell(
+                                    value = set.repRangeEndInput,
+                                    placeholder = "max",
+                                    keyboardType = KeyboardType.Number,
+                                    onValueChange = { txt -> onUpdateSet(set.localId) { it.copy(repRangeEndInput = txt) } },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        } else {
                             CompactNumericCell(
                                 value = set.repsInput,
-                                placeholder = "min",
+                                placeholder = "-",
                                 keyboardType = KeyboardType.Number,
                                 onValueChange = { txt -> onUpdateSet(set.localId) { it.copy(repsInput = txt) } },
                                 modifier = Modifier.weight(1f)
                             )
-                            Text("-", color = colors.textSecondary)
-                            CompactNumericCell(
-                                value = set.repRangeEndInput,
-                                placeholder = "max",
-                                keyboardType = KeyboardType.Number,
-                                onValueChange = { txt -> onUpdateSet(set.localId) { it.copy(repRangeEndInput = txt) } },
-                                modifier = Modifier.weight(1f)
-                            )
                         }
-                    } else {
+                    }
+                    if (type.hasDistance) {
                         CompactNumericCell(
-                            value = set.repsInput,
+                            value = set.distanceInput,
                             placeholder = "-",
-                            keyboardType = KeyboardType.Number,
-                            onValueChange = { txt -> onUpdateSet(set.localId) { it.copy(repsInput = txt) } },
+                            onValueChange = { txt -> onUpdateSet(set.localId) { it.copy(distanceInput = txt) } },
                             modifier = Modifier.weight(1f)
                         )
                     }
-                }
-                if (type.hasDistance) {
-                    CompactNumericCell(
-                        value = set.distanceInput,
-                        placeholder = "-",
-                        onValueChange = { txt -> onUpdateSet(set.localId) { it.copy(distanceInput = txt) } },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                if (type.hasDuration) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(34.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(colors.surfaceElevated)
-                            .clickable { onDurationClick(set) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        val txt = set.durationSecondsInput?.let { UnitFormatter.formatClockMmSs(it) } ?: "-"
-                        Text(
-                            text = txt,
-                            color = if (set.durationSecondsInput != null) colors.textPrimary else colors.textTertiary,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                    if (type.hasDuration) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.surfaceElevated)
+                                .clickable { onDurationClick(set) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val txt = set.durationSecondsInput?.let { UnitFormatter.formatClockMmSs(it) } ?: "-"
+                            Text(
+                                text = txt,
+                                color = if (set.durationSecondsInput != null) colors.textPrimary else colors.textTertiary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
             }

@@ -86,7 +86,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -914,62 +913,6 @@ private fun DurationNumberInput(
         }
         Spacer(Modifier.height(4.dp))
         Text(label, color = colors.textSecondary, fontSize = 12.sp)
-    }
-}
-
-@Composable
-fun CompactNumericCell(
-    value: String,
-    placeholder: String,
-    onValueChange: (String) -> Unit,
-    keyboardType: KeyboardType = KeyboardType.Decimal,
-    isCompleted: Boolean = false,
-    modifier: Modifier = Modifier
-) {
-    val colors = LocalCarbonLiftColors.current
-    val focusManager = LocalFocusManager.current
-    Box(
-        modifier = modifier
-            .height(34.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (isCompleted) Color.Transparent else colors.surfaceElevated)
-            .padding(horizontal = 6.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = keyboardType,
-                imeAction = ImeAction.Done
-            ),
-            keyboardActions = KeyboardActions(
-                onDone = { focusManager.clearFocus(force = true) }
-            ),
-            textStyle = TextStyle(
-                color = colors.textPrimary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center
-            ),
-            cursorBrush = SolidColor(colors.primaryBlue),
-            decorationBox = { inner ->
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
-                    if (value.isEmpty()) {
-                        Text(
-                            text = placeholder,
-                            color = colors.textTertiary,
-                            fontSize = 14.sp,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Clip
-                        )
-                    }
-                    inner()
-                }
-            }
-        )
     }
 }
 

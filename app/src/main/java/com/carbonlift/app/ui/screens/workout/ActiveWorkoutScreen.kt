@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,6 +50,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -93,6 +94,7 @@ import com.carbonlift.app.ui.components.weightColumnLabel
 import com.carbonlift.app.ui.components.NewRecordBottomSheet
 import com.carbonlift.app.ui.components.PlateCalculatorDialog
 import com.carbonlift.app.ui.components.RestTimerPickerSheet
+import com.carbonlift.app.ui.components.SetEditorList
 import com.carbonlift.app.ui.components.SetTypeBadge
 import com.carbonlift.app.ui.components.SetTypeSelectorSheet
 import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
@@ -265,7 +267,7 @@ internal fun WorkoutEditorScreen(
                 HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
             }
 
-            Box(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f)) {
                 if (!editing && session.exercises.isEmpty()) {
                     Column(
                         modifier = Modifier
@@ -318,9 +320,9 @@ internal fun WorkoutEditorScreen(
                         }
                     }
                 } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = if (isRestTimerRunning) 84.dp else 28.dp)
+                    SetEditorList(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(bottom = 28.dp)
                     ) {
                         if (editing) {
                             item {
@@ -409,7 +411,6 @@ internal fun WorkoutEditorScreen(
 
                     Column(
                         modifier = Modifier
-                            .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                             .background(colors.sheetSurface)
                             .clickable(onClick = onOpenClock)
@@ -696,6 +697,7 @@ private fun ActiveExerciseBlock(
     onAddSet: () -> Unit
 ) {
     val colors = LocalCarbonLiftColors.current
+    val focusManager = LocalFocusManager.current
     val type = state.exercise.exerciseType
 
     Column(
@@ -862,120 +864,125 @@ private fun ActiveExerciseBlock(
             val displayNum = if (set.setType == SetType.WARMUP) 0 else { normalIdx++; normalIdx }
             val rowBg = if (set.isCompleted) colors.successGreen.copy(alpha = 0.16f) else Color.Transparent
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(rowBg)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Box(modifier = Modifier.width(38.dp), contentAlignment = Alignment.Center) {
-                    SetTypeBadge(
-                        setType = set.setType,
-                        displayIndex = displayNum,
-                        hasPr = set.prBadges.isNotEmpty(),
-                        onClick = { onSetBadgeClick(set) }
-                    )
-                }
-
-                Text(
-                    text = set.previousText,
-                    color = colors.textSecondary,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1.1f)
-                )
-
-                if (type.hasWeight) {
-                    CompactNumericCell(
-                        value = set.weightInput,
-                        placeholder = "-",
-                        isCompleted = set.isCompleted,
-                        onValueChange = { txt -> onUpdateSet(set.localId) { it.copy(weightInput = txt) } },
-                        modifier = Modifier.weight(0.9f)
-                    )
-                }
-
-                if (type.hasReps) {
-                    CompactNumericCell(
-                        value = set.repsInput,
-                        placeholder = "-",
-                        keyboardType = KeyboardType.Number,
-                        isCompleted = set.isCompleted,
-                        onValueChange = { txt -> onUpdateSet(set.localId) { it.copy(repsInput = txt) } },
-                        modifier = Modifier.weight(0.85f)
-                    )
-                }
-
-                if (type.hasDistance) {
-                    CompactNumericCell(
-                        value = set.distanceInput,
-                        placeholder = "-",
-                        isCompleted = set.isCompleted,
-                        onValueChange = { txt -> onUpdateSet(set.localId) { it.copy(distanceInput = txt) } },
-                        modifier = Modifier.weight(0.9f)
-                    )
-                }
-
-                if (type.hasDuration) {
-                    Row(
-                        modifier = Modifier
-                            .weight(1.0f)
-                            .height(34.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (set.isCompleted) Color.Transparent else colors.surfaceElevated)
-                            .clickable { onDurationClick(set) }
-                            .padding(horizontal = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        if (onToggleInlineTimer != null && preferences.inlineTimerEnabled && !set.isCompleted) {
-                            Icon(
-                                imageVector = if (set.isTimerRunning) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = stringResource(R.string.inline_timer),
-                                tint = colors.primaryBlue,
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .clickable { onToggleInlineTimer(set) }
-                            )
-                            Spacer(Modifier.width(4.dp))
-                        }
-                        Text(
-                            text = set.durationSecondsInput?.let { UnitFormatter.formatClockMmSs(it) } ?: "00:00",
-                            color = if (set.durationSecondsInput != null) colors.textPrimary else colors.textTertiary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
+            key(set.localId) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(rowBg)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(modifier = Modifier.width(38.dp), contentAlignment = Alignment.Center) {
+                        SetTypeBadge(
+                            setType = set.setType,
+                            displayIndex = displayNum,
+                            hasPr = set.prBadges.isNotEmpty(),
+                            onClick = { onSetBadgeClick(set) }
                         )
                     }
-                }
 
-                if (preferences.rpeTrackingEnabled) {
-                    CompactNumericCell(
-                        value = set.rpeInput,
-                        placeholder = "-",
-                        isCompleted = set.isCompleted,
-                        onValueChange = { txt -> onUpdateSet(set.localId) { it.copy(rpeInput = txt) } },
-                        modifier = Modifier.weight(0.65f)
+                    Text(
+                        text = set.previousText,
+                        color = colors.textSecondary,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1.1f)
                     )
-                }
 
-                Box(
-                    modifier = Modifier
-                        .size(width = 36.dp, height = 32.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (set.isCompleted) colors.successGreen else colors.surfaceElevated)
-                        .clickable { onToggleSetCompleted(set) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = stringResource(R.string.complete_set),
-                        tint = if (set.isCompleted) Color.White else colors.textSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    if (type.hasWeight) {
+                        CompactNumericCell(
+                            value = set.weightInput,
+                            placeholder = "-",
+                            isCompleted = set.isCompleted,
+                            onValueChange = { txt -> onUpdateSet(set.localId) { it.copy(weightInput = txt) } },
+                            modifier = Modifier.weight(0.9f)
+                        )
+                    }
+
+                    if (type.hasReps) {
+                        CompactNumericCell(
+                            value = set.repsInput,
+                            placeholder = "-",
+                            keyboardType = KeyboardType.Number,
+                            isCompleted = set.isCompleted,
+                            onValueChange = { txt -> onUpdateSet(set.localId) { it.copy(repsInput = txt) } },
+                            modifier = Modifier.weight(0.85f)
+                        )
+                    }
+
+                    if (type.hasDistance) {
+                        CompactNumericCell(
+                            value = set.distanceInput,
+                            placeholder = "-",
+                            isCompleted = set.isCompleted,
+                            onValueChange = { txt -> onUpdateSet(set.localId) { it.copy(distanceInput = txt) } },
+                            modifier = Modifier.weight(0.9f)
+                        )
+                    }
+
+                    if (type.hasDuration) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1.0f)
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (set.isCompleted) Color.Transparent else colors.surfaceElevated)
+                                .clickable { onDurationClick(set) }
+                                .padding(horizontal = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            if (onToggleInlineTimer != null && preferences.inlineTimerEnabled && !set.isCompleted) {
+                                Icon(
+                                    imageVector = if (set.isTimerRunning) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                    contentDescription = stringResource(R.string.inline_timer),
+                                    tint = colors.primaryBlue,
+                                    modifier = Modifier
+                                        .size(18.dp)
+                                        .clickable { onToggleInlineTimer(set) }
+                                )
+                                Spacer(Modifier.width(4.dp))
+                            }
+                            Text(
+                                text = set.durationSecondsInput?.let { UnitFormatter.formatClockMmSs(it) } ?: "00:00",
+                                color = if (set.durationSecondsInput != null) colors.textPrimary else colors.textTertiary,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    if (preferences.rpeTrackingEnabled) {
+                        CompactNumericCell(
+                            value = set.rpeInput,
+                            placeholder = "-",
+                            isCompleted = set.isCompleted,
+                            onValueChange = { txt -> onUpdateSet(set.localId) { it.copy(rpeInput = txt) } },
+                            modifier = Modifier.weight(0.65f)
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 32.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (set.isCompleted) colors.successGreen else colors.surfaceElevated)
+                            .clickable {
+                                focusManager.clearFocus()
+                                onToggleSetCompleted(set)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = stringResource(R.string.complete_set),
+                            tint = if (set.isCompleted) Color.White else colors.textSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }
