@@ -3,6 +3,7 @@ package com.carbonlift.app.ui.components
 import android.content.res.Resources
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
@@ -17,12 +18,14 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathHitTester
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -153,15 +156,30 @@ private fun DrawScope.drawAnatomy(
     }
 }
 
+// Use the very same paths as the colored overlay, including their mirrored halves.
+private val muscleHitAreas by lazy {
+    (MuscleRegions.anterior.toList() + MuscleRegions.posterior.toList()).asReversed().map { (muscle, path) ->
+        muscle to PathHitTester().apply { updatePath(path) }
+    }
+}
+
 @Composable
 fun MuscleBodyPair(
     muscleIntensities: Map<MuscleGroup, Float>,
     modifier: Modifier = Modifier,
-    height: Dp = 155.dp
+    height: Dp = 155.dp,
+    onMuscleClick: ((MuscleGroup) -> Unit)? = null
 ) {
     val drawing = rememberAnatomy(muscleIntensities)
-    Canvas(modifier.height(height).aspectRatio(0.88f)) {
-        val center = Offset(drawing.texture.width / 2f, drawing.texture.height / 2f)
+    val center = Offset(drawing.texture.width / 2f, drawing.texture.height / 2f)
+    val taps = if (onMuscleClick == null) Modifier else Modifier.pointerInput(onMuscleClick) {
+        detectTapGestures { tap ->
+            val zoom = size.height.toFloat() / drawing.texture.height
+            val point = center + (tap - Offset(size.width / 2f, size.height / 2f)) / zoom
+            muscleHitAreas.firstOrNull { (_, area) -> point in area }?.first?.let(onMuscleClick)
+        }
+    }
+    Canvas(modifier.height(height).aspectRatio(0.88f).then(taps)) {
         drawAnatomy(drawing, center, size.height / drawing.texture.height)
     }
 }

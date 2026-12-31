@@ -706,6 +706,7 @@ private fun CarbonLiftRoot(
                 composable("statistics") {
                     StatisticsScreen(
                         workouts = workouts,
+                        onOpenExercise = { id -> navController.navigate("exercise_summary/$id") },
                         onBack = { navController.popBackStack() },
                         onOpenSetCountPerMuscle = { navController.navigate("set_count_per_muscle") },
                         onOpenMuscleRadar = { navController.navigate("muscle_radar") },
@@ -716,6 +717,7 @@ private fun CarbonLiftRoot(
                 composable("set_count_per_muscle") {
                     SetCountPerMuscleScreen(
                         workouts = workouts,
+                        onOpenExercise = { id -> navController.navigate("exercise_summary/$id") },
                         onBack = { navController.popBackStack() }
                     )
                 }
@@ -732,6 +734,7 @@ private fun CarbonLiftRoot(
                     BodyDistributionScreen(
                         workouts = workouts,
                         preferences = prefs,
+                        onOpenExercise = { id -> navController.navigate("exercise_summary/$id") },
                         onBack = { navController.popBackStack() }
                     )
                 }

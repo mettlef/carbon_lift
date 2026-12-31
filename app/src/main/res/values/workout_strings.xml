@@ -304,6 +304,9 @@
     <string name="total">Total</string>
     <string name="weighted_sets">Weighted sets</string>
     <string name="muscle_set_weights">Warm-ups count as half a set. Secondary muscles get a quarter of each set’s value.</string>
+    <string name="no_weighted_sets_in_period">No completed sets for this muscle in the selected period.</string>
+    <string name="previous_week">Previous week</string>
+    <string name="next_week">Next week</string>
     <string name="muscle_distribution">Muscle distribution</string>
     <string name="compare_sets">"Current: %1$s sets  ·  Prev: %2$s sets  (%3$s%4$s)"</string>
     <string name="current">Current</string>

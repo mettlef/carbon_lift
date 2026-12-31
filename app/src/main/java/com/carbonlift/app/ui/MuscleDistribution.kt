@@ -6,7 +6,11 @@ import com.carbonlift.app.data.model.MuscleGroup
 import com.carbonlift.app.data.model.RadarCategory
 import com.carbonlift.app.data.model.SetType
 import com.carbonlift.app.data.model.WorkoutWithExercises
+import com.carbonlift.app.data.model.localizedName
+import java.text.Collator
 import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.sqrt
 
@@ -16,11 +20,10 @@ private fun SetType.credit(completed: Boolean): Float = when {
     else -> 1f
 }
 
-private fun MutableMap<MuscleGroup, Float>.addExercise(exercise: Exercise, credit: Float) {
-    val primary = exercise.primaryMuscle
-    put(primary, getOrDefault(primary, 0f) + credit)
-    for (secondary in exercise.secondaryMuscles.distinct()) {
-        if (secondary != primary) put(secondary, getOrDefault(secondary, 0f) + credit * 0.25f)
+private inline fun Exercise.forEachMuscleCredit(credit: Float, add: (MuscleGroup, Float) -> Unit) {
+    add(primaryMuscle, credit)
+    for (secondary in secondaryMuscles.distinct()) {
+        if (secondary != primaryMuscle) add(secondary, credit * 0.25f)
     }
 }
 
@@ -29,19 +32,79 @@ internal fun workoutMuscleCounts(exercises: List<ActiveExerciseUiState>): Map<Mu
     buildMap {
         for (item in exercises) {
             val credit = item.sets.fold(0f) { sum, set -> sum + set.setType.credit(set.isCompleted) }
-            addExercise(item.exercise, credit)
-        }
-    }
-
-internal fun savedMuscleCounts(workouts: List<WorkoutWithExercises>): Map<MuscleGroup, Float> =
-    buildMap {
-        for (workout in workouts) {
-            for (item in workout.exercises) {
-                val credit = item.sets.fold(0f) { sum, set -> sum + set.setType.credit(set.isCompleted) }
-                if (credit > 0f) addExercise(item.exercise, credit)
+            item.exercise.forEachMuscleCredit(credit) { muscle, amount ->
+                put(muscle, getOrDefault(muscle, 0f) + amount)
             }
         }
     }
+
+private inline fun forEachSavedCredit(
+    workouts: List<WorkoutWithExercises>,
+    add: (Exercise, MuscleGroup, Float) -> Unit
+) {
+    for (workout in workouts) {
+        for (item in workout.exercises) {
+            val credit = item.sets.fold(0f) { sum, set -> sum + set.setType.credit(set.isCompleted) }
+            if (credit > 0f) item.exercise.forEachMuscleCredit(credit) { muscle, amount ->
+                add(item.exercise, muscle, amount)
+            }
+        }
+    }
+}
+
+internal fun savedMuscleCounts(workouts: List<WorkoutWithExercises>): Map<MuscleGroup, Float> =
+    buildMap {
+        forEachSavedCredit(workouts) { _, muscle, amount ->
+            put(muscle, getOrDefault(muscle, 0f) + amount)
+        }
+    }
+
+// Use the local dates shown in Statistics, including when a day spans 23 or 25 hours.
+internal fun List<WorkoutWithExercises>.workoutsInPeriod(
+    from: LocalDate,
+    through: LocalDate,
+    zone: ZoneId
+): List<WorkoutWithExercises> {
+    val start = from.atStartOfDay(zone).toInstant().toEpochMilli()
+    val end = through.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    return filter { it.startedAtMillis in start until end }
+}
+
+internal data class ExerciseContribution(
+    val exercise: Exercise,
+    val primarySets: Float = 0f,
+    val secondarySets: Float = 0f
+) {
+    val weightedSets: Float get() = primarySets + secondarySets
+}
+
+internal fun muscleBreakdown(
+    workouts: List<WorkoutWithExercises>,
+    muscle: MuscleGroup
+): List<ExerciseContribution> {
+    // Repeated blocks and sessions count together. Custom exercises can share a name.
+    val totals = mutableMapOf<Long, ExerciseContribution>()
+    forEachSavedCredit(workouts) { exercise, target, amount ->
+        if (target != muscle) return@forEachSavedCredit
+        val current = totals[exercise.id] ?: ExerciseContribution(exercise)
+        totals[exercise.id] = if (exercise.primaryMuscle == muscle) {
+            current.copy(primarySets = current.primarySets + amount)
+        } else {
+            current.copy(secondarySets = current.secondarySets + amount)
+        }
+    }
+    return totals.values.sortedWith(
+        compareByDescending<ExerciseContribution> { it.weightedSets }
+            .thenBy(Collator.getInstance()) { it.exercise.localizedName }
+            .thenBy { it.exercise.id }
+    )
+}
+
+internal fun Map<MuscleGroup, Float>.musclesByWeightedSets(
+    displayName: (MuscleGroup) -> String
+): List<MuscleGroup> = MuscleGroup.entries.sortedWith(
+    compareByDescending<MuscleGroup> { getOrDefault(it, 0f) }.thenBy(Collator.getInstance(), displayName)
+)
 
 // Keep a lone warm-up below full intensity and avoid division by zero for planned sets.
 internal fun Map<MuscleGroup, Float>.muscleSetPeak(): Float =

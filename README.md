@@ -46,6 +46,7 @@ This project is a fork of [Evilcmd/CarbonLift](https://github.com/Evilcmd/Carbon
   - Organize workouts into custom folders with no artificial caps or paywalls.
 - **Deep Analytics & History**
   - Muscle distribution radar chart, anatomical front/back muscle intensity diagram, set counts per muscle, 1RM & volume progression charts, workout calendar, and body measurements tracking.
+  - Tap a muscle in Statistics to see which exercises contributed the most weighted sets in the selected period. A primary muscle gets one set and each secondary muscle gets a quarter. Warm-ups count half as much.
 - **100% Offline & Portable**
   - Everything lives locally on your device. Export a full ZIP backup or share workout history in Hevy CSV format.
 

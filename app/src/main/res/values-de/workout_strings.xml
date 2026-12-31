@@ -307,6 +307,9 @@
     <string name="total">Gesamt</string>
     <string name="weighted_sets">Gewichtete Sätze</string>
     <string name="muscle_set_weights">Aufwärmsätze zählen halb. Nebenmuskeln erhalten ein Viertel des jeweiligen Satzwerts.</string>
+    <string name="no_weighted_sets_in_period">In diesem Zeitraum hast du für diesen Muskel keine Sätze abgeschlossen.</string>
+    <string name="previous_week">Vorherige Woche</string>
+    <string name="next_week">Nächste Woche</string>
     <string name="muscle_distribution">Muskelverteilung</string>
     <string name="compare_sets">"Aktuell: %1$s Sätze  ·  Vorher: %2$s Sätze  (%3$s%4$s)"</string>
     <string name="current">Aktuell</string>

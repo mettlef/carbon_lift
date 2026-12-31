@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +50,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -61,7 +64,9 @@ import com.carbonlift.app.data.model.WorkoutWithExercises
 import com.carbonlift.app.ui.computeRadarMap
 import com.carbonlift.app.ui.formatMuscleSets
 import com.carbonlift.app.ui.muscleIntensities
+import com.carbonlift.app.ui.musclesByWeightedSets
 import com.carbonlift.app.ui.savedMuscleCounts
+import com.carbonlift.app.ui.workoutsInPeriod
 import com.carbonlift.app.ui.components.MuscleBodyPair
 import com.carbonlift.app.ui.components.MuscleRadarChart
 import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
@@ -84,6 +89,7 @@ import kotlin.math.roundToInt
 @Composable
 fun StatisticsScreen(
     workouts: List<WorkoutWithExercises>,
+    onOpenExercise: (Long) -> Unit,
     onBack: () -> Unit,
     onOpenSetCountPerMuscle: () -> Unit,
     onOpenMuscleRadar: () -> Unit,
@@ -94,17 +100,20 @@ fun StatisticsScreen(
     val today = LocalDate.now(zone)
     val last7Days = remember(today) { (6 downTo 0).map { today.minusDays(it.toLong()) } }
 
-    val workoutDates = remember(workouts) {
-        workouts.map { Instant.ofEpochMilli(it.startedAtMillis).atZone(zone).toLocalDate() }.toSet()
+    val last7Workouts = remember(workouts, today, zone) {
+        workouts.workoutsInPeriod(last7Days.first(), today, zone)
     }
-
-    val last7BodyMap = remember(workouts, today) {
-        val cutoff = today.minusDays(6)
-        val filtered = workouts.filter {
-            val d = Instant.ofEpochMilli(it.startedAtMillis).atZone(zone).toLocalDate()
-            !d.isBefore(cutoff) && !d.isAfter(today)
-        }
-        savedMuscleCounts(filtered).muscleIntensities()
+    val workoutDates = remember(last7Workouts, zone) {
+        last7Workouts.map { Instant.ofEpochMilli(it.startedAtMillis).atZone(zone).toLocalDate() }.toSet()
+    }
+    val last7BodyMap = remember(last7Workouts) { savedMuscleCounts(last7Workouts).muscleIntensities() }
+    var selectedMuscle by rememberSaveable { mutableStateOf<MuscleGroup?>(null) }
+    selectedMuscle?.let { muscle ->
+        MuscleBreakdownSheet(
+            muscle, last7Workouts, stringResource(R.string.last_7_days),
+            onOpenExercise = onOpenExercise,
+            onDismiss = { selectedMuscle = null }
+        )
     }
 
     Column(
@@ -134,14 +143,14 @@ fun StatisticsScreen(
                     Spacer(Modifier.height(12.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         last7Days.forEach { d ->
                             val workedOut = d in workoutDates
                             val isToday = d == today
                             Column(
                                 modifier = Modifier
-                                    .width(42.dp)
+                                    .weight(1f)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(colors.surfaceElevated)
                                     .padding(vertical = 8.dp),
@@ -182,7 +191,11 @@ fun StatisticsScreen(
 
                     Spacer(Modifier.height(22.dp))
                     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        MuscleBodyPair(muscleIntensities = last7BodyMap, height = 165.dp)
+                        MuscleBodyPair(
+                            muscleIntensities = last7BodyMap,
+                            height = 165.dp,
+                            onMuscleClick = { selectedMuscle = it }
+                        )
                     }
                 }
             }
@@ -246,27 +259,46 @@ private fun StatNavRow(
     }
 }
 
-/**
- * Set count per muscle group (unlocked Pro feature)
- */
+@Composable
+private fun statisticsRanges() = listOf(
+    stringResource(R.string.last_7_days) to 7L,
+    stringResource(R.string.last_30_days) to 30L,
+    stringResource(R.string.last_3_months) to 90L,
+    stringResource(R.string.last_year) to 365L
+)
+
 @Composable
 fun SetCountPerMuscleScreen(
     workouts: List<WorkoutWithExercises>,
+    onOpenExercise: (Long) -> Unit,
     onBack: () -> Unit
 ) {
     val colors = LocalCarbonLiftColors.current
-    val ranges = listOf(stringResource(R.string.last_7_days) to 7L, stringResource(R.string.last_30_days) to 30L, stringResource(R.string.last_3_months) to 90L, stringResource(R.string.last_year) to 365L, stringResource(R.string.all_time) to 36500L)
-    var selectedRange by remember { mutableStateOf(ranges[1]) }
+    val ranges = statisticsRanges() + (stringResource(R.string.all_time) to null)
+    var rangeIndex by rememberSaveable { mutableIntStateOf(1) }
+    val selectedRange = ranges[rangeIndex]
     var showDropdown by remember { mutableStateOf(false) }
 
-    val cutoffMillis = System.currentTimeMillis() - selectedRange.second * 86_400_000L
-    val filtered = remember(workouts, cutoffMillis) {
-        workouts.filter { it.startedAtMillis >= cutoffMillis }
+    val zone = ZoneId.systemDefault()
+    val today = LocalDate.now(zone)
+    val filtered = remember(workouts, selectedRange.second, today, zone) {
+        selectedRange.second?.let { days ->
+            workouts.workoutsInPeriod(today.minusDays(days - 1), today, zone)
+        } ?: workouts
     }
+    val context = LocalContext.current
     val counts = remember(filtered) { savedMuscleCounts(filtered) }
     val totalSets = counts.values.sum()
     val maxSets = (counts.values.maxOrNull() ?: 1f).coerceAtLeast(1f)
-    var selectedMuscle by remember(selectedRange) { mutableStateOf<MuscleGroup?>(null) }
+    var selectedMuscle by rememberSaveable(rangeIndex) { mutableStateOf<MuscleGroup?>(null) }
+
+    selectedMuscle?.let { muscle ->
+        MuscleBreakdownSheet(
+            muscle, filtered, selectedRange.first,
+            onOpenExercise = onOpenExercise,
+            onDismiss = { selectedMuscle = null }
+        )
+    }
 
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
         Row(
@@ -305,10 +337,10 @@ fun SetCountPerMuscleScreen(
                         onDismissRequest = { showDropdown = false },
                         containerColor = colors.sheetSurface
                     ) {
-                        ranges.forEach { r ->
+                        ranges.forEachIndexed { index, r ->
                             DropdownMenuItem(
                                 text = { Text(r.first, color = colors.textPrimary) },
-                                onClick = { selectedRange = r; showDropdown = false }
+                                onClick = { rangeIndex = index; showDropdown = false }
                             )
                         }
                     }
@@ -320,45 +352,49 @@ fun SetCountPerMuscleScreen(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(stringResource(R.string.total_weighted_sets), color = colors.textSecondary, fontSize = 14.sp)
+                    Text(stringResource(R.string.total_weighted_sets), color = colors.textSecondary, fontSize = 14.sp, modifier = Modifier.weight(1f))
                     Text(formatMuscleSets(totalSets), color = colors.primaryBlue, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
                 HorizontalDivider(color = colors.divider)
             }
 
-            items(MuscleGroup.entries.toList()) { muscle ->
+            items(counts.musclesByWeightedSets { context.getString(it.displayNameRes) }) { muscle ->
                 val count = counts[muscle] ?: 0f
                 val quantity = if (count == 1f) 1 else 2
                 val formattedCount = formatMuscleSets(count)
-                val isSelected = selectedMuscle == muscle
                 val sharePct = if (totalSets > 0) ((count * 100f) / totalSets).roundToInt() else 0
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (isSelected) colors.surfaceElevated else Color.Transparent)
-                        .clickable { selectedMuscle = if (isSelected) null else muscle }
+                        .clickable(role = Role.Button) { selectedMuscle = muscle }
+                        .heightIn(min = 48.dp)
                         .padding(horizontal = 6.dp, vertical = 6.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
                             stringResource(muscle.displayNameRes),
-                            color = if (isSelected) colors.primaryBlue else colors.textPrimary,
+                            color = colors.textPrimary,
                             fontSize = 14.sp,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                            modifier = Modifier.weight(1f)
                         )
                         Text(
-                            text = if (isSelected && totalSets > 0) {
+                            text = if (count > 0) {
                                 pluralStringResource(R.plurals.set_percent, quantity, formattedCount, sharePct)
                             } else {
                                 pluralStringResource(R.plurals.set_count, quantity, formattedCount)
                             },
-                            color = if (count > 0 || isSelected) colors.primaryBlue else colors.textTertiary,
+                            color = if (count > 0) colors.primaryBlue else colors.textTertiary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
+                        )
+                        Icon(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+                            tint = colors.textSecondary, modifier = Modifier.size(18.dp)
                         )
                     }
                     Spacer(Modifier.height(6.dp))
@@ -375,10 +411,7 @@ fun SetCountPerMuscleScreen(
                                     .fillMaxWidth((count / maxSets).coerceIn(0.03f, 1f))
                                     .height(8.dp)
                                     .clip(RoundedCornerShape(4.dp))
-                                    .background(
-                                        if (selectedMuscle == null || isSelected) colors.primaryBlue
-                                        else colors.primaryBlue.copy(alpha = 0.35f)
-                                    )
+                                    .background(colors.primaryBlue)
                             )
                         }
                     }
@@ -395,13 +428,15 @@ fun SetCountPerMuscleScreen(
 fun BodyDistributionScreen(
     workouts: List<WorkoutWithExercises>,
     preferences: UserPreferences,
+    onOpenExercise: (Long) -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
     val colors = LocalCarbonLiftColors.current
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
-    var weekOffset by remember { mutableIntStateOf(0) }
+    var weekOffset by rememberSaveable { mutableIntStateOf(0) }
+    var selectedMuscle by rememberSaveable(weekOffset) { mutableStateOf<MuscleGroup?>(null) }
 
     val weekStart = remember(today, weekOffset, preferences.firstDayOfWeek) {
         today.with(TemporalAdjusters.previousOrSame(preferences.firstDayOfWeek)).plusWeeks(weekOffset.toLong())
@@ -409,13 +444,10 @@ fun BodyDistributionScreen(
     val weekEnd = weekStart.plusDays(6)
     val days = remember(weekStart) { (0..6).map { weekStart.plusDays(it.toLong()) } }
 
-    val weekWorkouts = remember(workouts, weekStart) {
-        workouts.filter { w ->
-            val d = Instant.ofEpochMilli(w.startedAtMillis).atZone(zone).toLocalDate()
-            !d.isBefore(weekStart) && !d.isAfter(weekEnd)
-        }
+    val weekWorkouts = remember(workouts, weekStart, zone) {
+        workouts.workoutsInPeriod(weekStart, weekEnd, zone)
     }
-    val workoutDates = remember(weekWorkouts) {
+    val workoutDates = remember(weekWorkouts, zone) {
         weekWorkouts.map { Instant.ofEpochMilli(it.startedAtMillis).atZone(zone).toLocalDate() }.toSet()
     }
     val muscleCounts = remember(weekWorkouts) { savedMuscleCounts(weekWorkouts) }
@@ -431,6 +463,14 @@ fun BodyDistributionScreen(
             val eFmt = DateTimeFormatter.ofPattern(if (Locale.getDefault().language == "de") "d. MMM yyyy" else "d MMM yyyy", Locale.getDefault())
             "${weekStart.format(sFmt)} - ${weekEnd.format(eFmt)}"
         }
+    }
+
+    selectedMuscle?.let { muscle ->
+        MuscleBreakdownSheet(
+            muscle, weekWorkouts, headerLabel,
+            onOpenExercise = onOpenExercise,
+            onDismiss = { selectedMuscle = null }
+        )
     }
 
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
@@ -456,13 +496,16 @@ fun BodyDistributionScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = { weekOffset-- }) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, tint = colors.primaryBlue)
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.previous_week), tint = colors.primaryBlue)
                     }
-                    Text(headerLabel, color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                    IconButton(onClick = { if (weekOffset < 0) weekOffset++ }) {
+                    Text(
+                        headerLabel, color = colors.textPrimary, fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), textAlign = TextAlign.Center
+                    )
+                    IconButton(enabled = weekOffset < 0, onClick = { weekOffset++ }) {
                         Icon(
                             Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            null,
+                            stringResource(R.string.next_week),
                             tint = if (weekOffset < 0) colors.primaryBlue else colors.textTertiary
                         )
                     }
@@ -471,13 +514,13 @@ fun BodyDistributionScreen(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     days.forEach { d ->
                         val worked = d in workoutDates
                         Column(
                             modifier = Modifier
-                                .width(42.dp)
+                                .weight(1f)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(colors.surfaceElevated)
                                 .padding(vertical = 8.dp),
@@ -505,7 +548,11 @@ fun BodyDistributionScreen(
 
                 Spacer(Modifier.height(20.dp))
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    MuscleBodyPair(muscleIntensities = bodyMap, height = 165.dp)
+                    MuscleBodyPair(
+                        muscleIntensities = bodyMap,
+                        height = 216.dp,
+                        onMuscleClick = { selectedMuscle = it }
+                    )
                 }
                 Spacer(Modifier.height(18.dp))
 
@@ -514,26 +561,34 @@ fun BodyDistributionScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(stringResource(R.string.muscle), color = colors.textSecondary, fontSize = 13.sp)
-                    Text(stringResource(R.string.weighted_sets), color = colors.textSecondary, fontSize = 13.sp)
+                    Text(stringResource(R.string.weighted_sets), color = colors.textSecondary, fontSize = 13.sp, modifier = Modifier.padding(end = 24.dp))
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(stringResource(R.string.total), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(formatMuscleSets(totalSets), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(formatMuscleSets(totalSets), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(end = 24.dp))
                 }
                 HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
             }
 
-            items(MuscleGroup.entries.sortedBy { context.getString(it.displayNameRes) }) { m ->
+            items(muscleCounts.musclesByWeightedSets { context.getString(it.displayNameRes) }) { m ->
                 val count = muscleCounts[m] ?: 0f
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    modifier = Modifier.fillMaxWidth()
+                        .clickable(role = Role.Button) { selectedMuscle = m }
+                        .heightIn(min = 48.dp)
+                        .padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(stringResource(m.displayNameRes), color = colors.textPrimary, fontSize = 15.sp)
+                    Text(stringResource(m.displayNameRes), color = colors.textPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
                     Text(formatMuscleSets(count), color = if (count > 0) colors.primaryBlue else colors.textPrimary, fontSize = 15.sp)
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+                        tint = colors.textSecondary, modifier = Modifier.size(18.dp)
+                    )
                 }
                 HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
             }
@@ -551,17 +606,20 @@ fun MuscleRadarScreen(
     onBack: () -> Unit
 ) {
     val colors = LocalCarbonLiftColors.current
-    val ranges = listOf(stringResource(R.string.last_7_days) to 7L, stringResource(R.string.last_30_days) to 30L, stringResource(R.string.last_3_months) to 90L, stringResource(R.string.last_year) to 365L)
-    var selectedRange by remember { mutableStateOf(ranges[1]) }
+    val ranges = statisticsRanges()
+    var rangeIndex by rememberSaveable { mutableIntStateOf(1) }
+    val selectedRange = ranges[rangeIndex]
     var showDropdown by remember { mutableStateOf(false) }
 
-    val now = System.currentTimeMillis()
-    val spanMs = selectedRange.second * 86_400_000L
-    val currentWorkouts = remember(workouts, now, spanMs) {
-        workouts.filter { it.startedAtMillis >= now - spanMs }
+    val zone = ZoneId.systemDefault()
+    val today = LocalDate.now(zone)
+    val days = selectedRange.second
+    val currentStart = today.minusDays(days - 1)
+    val currentWorkouts = remember(workouts, currentStart, today, zone) {
+        workouts.workoutsInPeriod(currentStart, today, zone)
     }
-    val previousWorkouts = remember(workouts, now, spanMs) {
-        workouts.filter { it.startedAtMillis >= now - 2 * spanMs && it.startedAtMillis < now - spanMs }
+    val previousWorkouts = remember(workouts, currentStart, days, zone) {
+        workouts.workoutsInPeriod(currentStart.minusDays(days), currentStart.minusDays(1), zone)
     }
 
     val currentRadar = remember(currentWorkouts) { computeRadarMap(currentWorkouts) }
@@ -614,10 +672,10 @@ fun MuscleRadarScreen(
                         onDismissRequest = { showDropdown = false },
                         containerColor = colors.sheetSurface
                     ) {
-                        ranges.forEach { r ->
+                        ranges.forEachIndexed { index, r ->
                             DropdownMenuItem(
                                 text = { Text(r.first, color = colors.textPrimary) },
-                                onClick = { selectedRange = r; showDropdown = false }
+                                onClick = { rangeIndex = index; showDropdown = false }
                             )
                         }
                     }
