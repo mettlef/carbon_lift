@@ -41,6 +41,7 @@ class PreferencesRepository(private val context: Context) {
         val INLINE_TIMER = booleanPreferencesKey("inline_timer")
         val LIVE_PR_NOTIFICATION = booleanPreferencesKey("live_pr_notification")
         val REST_TIMER_NOTIFICATION = booleanPreferencesKey("rest_timer_notification")
+        val SOUNDS_MUTED = booleanPreferencesKey("sounds_muted")
         val TIMER_SOUND = stringPreferencesKey("timer_sound")
         val TIMER_VOLUME = stringPreferencesKey("timer_volume")
         val CHECK_SET_VOLUME = stringPreferencesKey("check_set_volume")
@@ -65,6 +66,7 @@ class PreferencesRepository(private val context: Context) {
             inlineTimerEnabled = p[Keys.INLINE_TIMER] ?: true,
             livePrNotificationEnabled = p[Keys.LIVE_PR_NOTIFICATION] ?: true,
             restTimerNotificationEnabled = p[Keys.REST_TIMER_NOTIFICATION] ?: true,
+            soundsMuted = p[Keys.SOUNDS_MUTED] ?: false,
             timerSound = p[Keys.TIMER_SOUND]?.let { runCatching { TimerSound.valueOf(it) }.getOrNull() } ?: TimerSound.DEFAULT,
             timerVolume = p[Keys.TIMER_VOLUME]?.let { runCatching { SoundVolume.valueOf(it) }.getOrNull() } ?: SoundVolume.HIGH,
             checkSetVolume = p[Keys.CHECK_SET_VOLUME]?.let { runCatching { SoundVolume.valueOf(it) }.getOrNull() } ?: SoundVolume.HIGH,
@@ -90,6 +92,7 @@ class PreferencesRepository(private val context: Context) {
             p[Keys.INLINE_TIMER] = settings.inlineTimerEnabled
             p[Keys.LIVE_PR_NOTIFICATION] = settings.livePrNotificationEnabled
             p[Keys.REST_TIMER_NOTIFICATION] = settings.restTimerNotificationEnabled
+            p[Keys.SOUNDS_MUTED] = settings.soundsMuted
             p[Keys.TIMER_SOUND] = settings.timerSound.name
             p[Keys.TIMER_VOLUME] = settings.timerVolume.name
             p[Keys.CHECK_SET_VOLUME] = settings.checkSetVolume.name
@@ -177,6 +180,10 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setRestTimerNotification(enabled: Boolean) {
         context.dataStore.edit { it[Keys.REST_TIMER_NOTIFICATION] = enabled }
+    }
+
+    suspend fun setSoundsMuted(muted: Boolean) {
+        context.dataStore.edit { it[Keys.SOUNDS_MUTED] = muted }
     }
 
     suspend fun setTimerSound(sound: TimerSound) {

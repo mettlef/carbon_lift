@@ -229,6 +229,8 @@
     <string name="notify_when_your_rest_timer_finishes">Notify when your rest timer finishes.</string>
     <string name="workout_settings">Workout Settings</string>
     <string name="sounds">Sounds</string>
+    <string name="mute_all_sounds">Mute all sounds</string>
+    <string name="mute_all_sounds_description">Silence timers, set checks and personal records. Vibration and volume settings stay the same.</string>
     <string name="default_rest_timer">Default Rest Timer</string>
     <string name="off">Off</string>
     <string name="first_day_of_the_week">First day of the week</string>

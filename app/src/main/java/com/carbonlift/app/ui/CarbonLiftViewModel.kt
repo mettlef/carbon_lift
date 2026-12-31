@@ -619,6 +619,7 @@ class CarbonLiftViewModel(application: Application) : AndroidViewModel(applicati
     fun setInlineTimer(v: Boolean) = viewModelScope.launch { prefsRepository.setInlineTimer(v) }
     fun setLivePrNotification(v: Boolean) = viewModelScope.launch { prefsRepository.setLivePrNotification(v) }
     fun setRestTimerNotification(v: Boolean) = viewModelScope.launch { prefsRepository.setRestTimerNotification(v) }
+    fun setSoundsMuted(muted: Boolean) = viewModelScope.launch { prefsRepository.setSoundsMuted(muted) }
     fun setTimerSound(s: TimerSound) = viewModelScope.launch { prefsRepository.setTimerSound(s) }
     fun setTimerVolume(v: SoundVolume) = viewModelScope.launch { prefsRepository.setTimerVolume(v) }
     fun setCheckSetVolume(v: SoundVolume) = viewModelScope.launch { prefsRepository.setCheckSetVolume(v) }

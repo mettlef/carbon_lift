@@ -1,6 +1,8 @@
 package com.carbonlift.app
 
+import com.carbonlift.app.data.model.SoundVolume
 import com.carbonlift.app.data.model.TimerSound
+import com.carbonlift.app.data.model.UserPreferences
 import com.carbonlift.app.ui.util.SoundSynthesizer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -8,6 +10,21 @@ import org.junit.Test
 import kotlin.math.abs
 
 class SoundSynthesizerTest {
+
+    @Test
+    fun muteOverridesEveryVolumeWithoutReplacingSavedLevels() {
+        val muted = UserPreferences(
+            soundsMuted = true, timerVolume = SoundVolume.LOW, checkSetVolume = SoundVolume.OFF
+        )
+        val unmuted = muted.copy(soundsMuted = false)
+        for (volume in SoundVolume.entries) {
+            assertEquals(SoundVolume.OFF, muted.playbackVolume(volume))
+            assertEquals(volume, unmuted.playbackVolume(volume))
+        }
+        assertEquals(SoundVolume.LOW, unmuted.timerVolume)
+        assertEquals(SoundVolume.OFF, unmuted.checkSetVolume)
+        assertEquals(SoundVolume.HIGH, unmuted.livePrVolume)
+    }
 
     @Test
     fun zeroVolumeProducesSilentEmptyBuffers() {

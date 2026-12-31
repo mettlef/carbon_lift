@@ -194,36 +194,33 @@ object SoundFeedbackHelper {
     private var releaseFuture: ScheduledFuture<*>? = null
 
     fun playSetChecked(prefs: UserPreferences) {
-        if (prefs.checkSetVolume == SoundVolume.OFF) return
-        playSamplesAsync { SoundSynthesizer.synthesizeSetChecked(prefs.checkSetVolume.gain) }
+        playSetSound(prefs.playbackVolume(prefs.checkSetVolume))
     }
 
     fun playLivePr(prefs: UserPreferences) {
-        if (!prefs.livePrNotificationEnabled || prefs.livePrVolume == SoundVolume.OFF) return
-        playSamplesAsync { SoundSynthesizer.synthesizeLivePr(prefs.livePrVolume.gain) }
+        if (prefs.livePrNotificationEnabled) playPrSound(prefs.playbackVolume(prefs.livePrVolume))
     }
 
     fun playTimerFinished(context: Context, prefs: UserPreferences) {
-        if (prefs.timerVolume != SoundVolume.OFF) {
-            playSamplesAsync { SoundSynthesizer.synthesizeTimer(prefs.timerSound, prefs.timerVolume.gain) }
-        }
+        val volume = prefs.playbackVolume(prefs.timerVolume)
+        playTimerSound(prefs.timerSound, volume)
         vibrate(context)
         if (prefs.restTimerNotificationEnabled) {
-            postTimerNotification(context)
+            postTimerNotification(context, silent = volume == SoundVolume.OFF)
         }
     }
 
-    fun previewTimerSound(sound: TimerSound, volume: SoundVolume) {
-        val effectiveVolume = if (volume == SoundVolume.OFF) SoundVolume.MEDIUM else volume
-        playSamplesAsync { SoundSynthesizer.synthesizeTimer(sound, effectiveVolume.gain) }
+    fun playTimerSound(sound: TimerSound, volume: SoundVolume) {
+        if (volume == SoundVolume.OFF) return
+        playSamplesAsync { SoundSynthesizer.synthesizeTimer(sound, volume.gain) }
     }
 
-    fun previewSetChecked(volume: SoundVolume) {
+    fun playSetSound(volume: SoundVolume) {
         if (volume == SoundVolume.OFF) return
         playSamplesAsync { SoundSynthesizer.synthesizeSetChecked(volume.gain) }
     }
 
-    fun previewLivePr(volume: SoundVolume) {
+    fun playPrSound(volume: SoundVolume) {
         if (volume == SoundVolume.OFF) return
         playSamplesAsync { SoundSynthesizer.synthesizeLivePr(volume.gain) }
     }
@@ -302,18 +299,17 @@ object SoundFeedbackHelper {
         }
     }
 
-    private fun postTimerNotification(context: Context) {
+    private fun postTimerNotification(context: Context, silent: Boolean) {
         runCatching {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val channel = NotificationChannel(
-                    CHANNEL_ID,
-                    context.getString(R.string.rest_timer),
-                    NotificationManager.IMPORTANCE_HIGH
-                )
-                nm.createNotificationChannel(channel)
-            }
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.rest_timer),
+                NotificationManager.IMPORTANCE_HIGH
+            )
+            nm.createNotificationChannel(channel)
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSilent(silent)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setContentTitle(context.getString(R.string.rest_timer_finished))
                 .setContentText(context.getString(R.string.time_for_your_next_set))

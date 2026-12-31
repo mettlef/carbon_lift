@@ -30,7 +30,8 @@ class BackupArchiveTest {
         val video = File(source, "workout.mp4").apply { writeBytes(ByteArray(200000) { it.toByte() }) }
         val settings = UserPreferences(
             profileName = "Müller", profilePhotoUri = uri, weightUnit = WeightUnit.LBS,
-            firstDayOfWeek = DayOfWeek.SUNDAY, defaultRestTimerSeconds = 135, rpeTrackingEnabled = true
+            firstDayOfWeek = DayOfWeek.SUNDAY, defaultRestTimerSeconds = 135, rpeTrackingEnabled = true,
+            soundsMuted = true
         )
         val backup = BackupPayload(
             version = 2, preferences = settings,

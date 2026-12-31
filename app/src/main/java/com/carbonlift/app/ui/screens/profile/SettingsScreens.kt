@@ -390,6 +390,7 @@ fun WorkoutSettingsScreen(
 fun SoundsSettingsScreen(
     preferences: UserPreferences,
     onBack: () -> Unit,
+    onSetSoundsMuted: (Boolean) -> Unit,
     onSetTimerSound: (TimerSound) -> Unit,
     onSetTimerVolume: (SoundVolume) -> Unit,
     onSetCheckSetVolume: (SoundVolume) -> Unit,
@@ -400,7 +401,13 @@ fun SoundsSettingsScreen(
 
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
         SettingsTopBar(stringResource(R.string.sounds), onBack)
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            SettingsToggleRow(
+                title = stringResource(R.string.mute_all_sounds),
+                subtitle = stringResource(R.string.mute_all_sounds_description),
+                checked = preferences.soundsMuted,
+                onCheckedChange = onSetSoundsMuted
+            )
             Text(stringResource(R.string.sound_type), color = colors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(16.dp))
             SettingsPlainNavRow(stringResource(R.string.timer_sound), stringResource(preferences.timerSound.labelRes)) { pickerMode = "sound" }
 
@@ -436,7 +443,7 @@ fun SoundsSettingsScreen(
                                     .fillMaxWidth()
                                     .clickable {
                                         onSetTimerSound(s)
-                                        SoundFeedbackHelper.previewTimerSound(s, preferences.timerVolume)
+                                        SoundFeedbackHelper.playTimerSound(s, preferences.playbackVolume(preferences.timerVolume))
                                         pickerMode = null
                                     }
                                     .padding(vertical = 12.dp),
@@ -457,20 +464,19 @@ fun SoundsSettingsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
+                                        val preview = preferences.playbackVolume(v)
                                         when (mode) {
                                             "timerVol" -> {
                                                 onSetTimerVolume(v)
-                                                if (v != SoundVolume.OFF) {
-                                                    SoundFeedbackHelper.previewTimerSound(preferences.timerSound, v)
-                                                }
+                                                SoundFeedbackHelper.playTimerSound(preferences.timerSound, preview)
                                             }
                                             "checkVol" -> {
                                                 onSetCheckSetVolume(v)
-                                                SoundFeedbackHelper.previewSetChecked(v)
+                                                SoundFeedbackHelper.playSetSound(preview)
                                             }
                                             else -> {
                                                 onSetLivePrVolume(v)
-                                                SoundFeedbackHelper.previewLivePr(v)
+                                                SoundFeedbackHelper.playPrSound(preview)
                                             }
                                         }
                                         pickerMode = null

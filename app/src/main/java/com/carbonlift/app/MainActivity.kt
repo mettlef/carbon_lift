@@ -810,6 +810,7 @@ private fun CarbonLiftRoot(
                     SoundsSettingsScreen(
                         preferences = prefs,
                         onBack = { navController.popBackStack() },
+                        onSetSoundsMuted = { vm.setSoundsMuted(it) },
                         onSetTimerSound = { vm.setTimerSound(it) },
                         onSetTimerVolume = { vm.setTimerVolume(it) },
                         onSetCheckSetVolume = { vm.setCheckSetVolume(it) },

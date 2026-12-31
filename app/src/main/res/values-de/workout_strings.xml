@@ -232,6 +232,8 @@
     <string name="notify_when_your_rest_timer_finishes">Benachrichtige mich, wenn der Ruhetimer abläuft.</string>
     <string name="workout_settings">Workout-Einstellungen</string>
     <string name="sounds">Töne</string>
+    <string name="mute_all_sounds">Alle Töne stummschalten</string>
+    <string name="mute_all_sounds_description">Keine Töne bei Timern, abgehakten Sätzen und Rekorden. Vibration und Lautstärkeeinstellungen bleiben unverändert.</string>
     <string name="default_rest_timer">Standard-Ruhetimer</string>
     <string name="off">Aus</string>
     <string name="first_day_of_the_week">Kalender – Erster Wochentag</string>

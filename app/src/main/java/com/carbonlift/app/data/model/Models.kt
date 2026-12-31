@@ -242,8 +242,11 @@ data class UserPreferences(
     val timerVolume: SoundVolume = SoundVolume.HIGH,
     val checkSetVolume: SoundVolume = SoundVolume.HIGH,
     val livePrVolume: SoundVolume = SoundVolume.HIGH,
-    val hasSeenIntro: Boolean = false
-)
+    val hasSeenIntro: Boolean = false,
+    val soundsMuted: Boolean = false
+) {
+    fun playbackVolume(volume: SoundVolume): SoundVolume = if (soundsMuted) SoundVolume.OFF else volume
+}
 
 data class PrRecordDetail(
     val badge: PrBadge,
