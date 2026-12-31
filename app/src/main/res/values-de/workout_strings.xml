@@ -104,6 +104,10 @@
     <string name="exercise_not_found">Übung nicht gefunden</string>
     <string name="options">Optionen</string>
     <string name="primary_muscle_value">Primär: %1$s</string>
+    <string name="muscle_primary">Primär</string>
+    <string name="muscle_secondary">Sekundär</string>
+    <string name="muscles_worked">Beanspruchte Muskeln</string>
+    <string name="expand_muscle_diagram">Muskelansicht vergrößern</string>
     <string name="type_value">Typ: %1$s</string>
     <string name="no_sessions_in_range">Keine Workouts in diesem Zeitraum</string>
     <string name="personal_records">Persönliche Rekorde</string>

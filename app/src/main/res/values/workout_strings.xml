@@ -101,6 +101,10 @@
     <string name="exercise_not_found">Exercise not found</string>
     <string name="options">Options</string>
     <string name="primary_muscle_value">Primary: %1$s</string>
+    <string name="muscle_primary">Primary</string>
+    <string name="muscle_secondary">Secondary</string>
+    <string name="muscles_worked">Muscles worked</string>
+    <string name="expand_muscle_diagram">Enlarge muscle diagram</string>
     <string name="type_value">Type: %1$s</string>
     <string name="no_sessions_in_range">No sessions in range</string>
     <string name="personal_records">Personal Records</string>

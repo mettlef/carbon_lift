@@ -7,11 +7,13 @@ import com.carbonlift.app.data.model.MuscleGroup
 import com.carbonlift.app.data.model.UserPreferences
 import com.carbonlift.app.data.model.WorkoutSet
 import com.carbonlift.app.data.model.WorkoutWithExercises
+import com.carbonlift.app.ui.components.exerciseMuscleHighlights
 import com.carbonlift.app.ui.screens.exercise.SummaryMetric
 import com.carbonlift.app.ui.screens.exercise.buildChartSessionEntries
 import com.carbonlift.app.ui.screens.exercise.resolveActiveChartEntry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -22,6 +24,27 @@ class ExerciseSummaryTest {
         name = "Cable Standing Fly", equipment = Equipment.CABLE_MACHINE,
         primaryMuscle = MuscleGroup.CHEST, exerciseType = ExerciseType.WEIGHT_AND_REPS
     )
+
+    @Test
+    fun muscleDiagramKeepsPrimaryDistinctAndSecondaryNamesInOrder() {
+        val highlights = exerciseMuscleHighlights(
+            MuscleGroup.LATS,
+            listOf(MuscleGroup.UPPER_BACK, MuscleGroup.BICEPS, MuscleGroup.LATS, MuscleGroup.BICEPS)
+        )
+        assertEquals(listOf(MuscleGroup.LATS, MuscleGroup.UPPER_BACK, MuscleGroup.BICEPS), highlights.keys.toList())
+        assertEquals(1f, highlights.getValue(MuscleGroup.LATS))
+        assertEquals(0.45f, highlights.getValue(MuscleGroup.BICEPS))
+        assertEquals(0.45f, highlights.getValue(MuscleGroup.UPPER_BACK))
+    }
+
+    @Test
+    fun broadCategoriesDoNotHideSpecificMuscles() {
+        for (primary in listOf(MuscleGroup.CARDIO, MuscleGroup.FULL_BODY)) {
+            val highlights = exerciseMuscleHighlights(primary, listOf(MuscleGroup.QUADRICEPS))
+            assertTrue(highlights.getValue(MuscleGroup.QUADRICEPS) > highlights.getValue(primary))
+            assertEquals(mapOf(primary to 1f), exerciseMuscleHighlights(primary, emptyList()))
+        }
+    }
 
     @Test
     fun perSideChartsScaleVolumesOnly() {

@@ -33,8 +33,9 @@ This project is a fork of [Evilcmd/CarbonLift](https://github.com/Evilcmd/Carbon
 
 ## Features
 
-- **1,324-Exercise Library + Custom Exercises**
-  - Includes 1,322 anatomical demonstration GIFs plus vector muscle highlight badges, searchable by name, equipment, and target/secondary muscles.
+- **1,511-Exercise Library + Custom Exercises**
+  - Search by name, equipment, or muscle group. The library includes 1,322 demonstration GIFs and shows muscle badges alongside them.
+  - Open an exercise to see its primary and secondary muscles from the front and back. Tap the diagram to enlarge it, then select a muscle to highlight it individually.
   - Create and edit custom exercises with your own photos/GIFs — historical workout logs stay intact even if you rename or delete a custom exercise.
 - **8 Tracking Modes**
   - `Weight & Reps`, `Bodyweight Reps`, `Weighted Bodyweight`, `Assisted Bodyweight`, `Duration`, `Duration & Weight`, `Distance & Duration`, and `Weight & Distance`.

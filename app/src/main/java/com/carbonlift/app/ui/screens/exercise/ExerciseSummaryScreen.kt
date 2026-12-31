@@ -43,18 +43,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.carbonlift.app.R
 import com.carbonlift.app.data.model.Exercise
 import com.carbonlift.app.data.model.ExerciseType
-import com.carbonlift.app.data.model.MuscleGroup
 import com.carbonlift.app.data.model.SetType
 import com.carbonlift.app.data.model.UnitFormatter
 import com.carbonlift.app.data.model.UserPreferences
@@ -64,12 +61,11 @@ import com.carbonlift.app.ui.components.CarbonLiftModalSheet
 import com.carbonlift.app.ui.components.DateFormatters
 import com.carbonlift.app.ui.components.EquipmentChipBadge
 import com.carbonlift.app.ui.components.LineChartPoint
-import com.carbonlift.app.ui.components.MuscleBodyPair
 import com.carbonlift.app.ui.components.SheetMenuCard
 import com.carbonlift.app.ui.components.WeightPerSideRow
 import com.carbonlift.app.ui.components.SheetMenuItem
 import com.carbonlift.app.ui.components.SmoothLineChart
-import com.carbonlift.app.ui.components.rememberGifImageLoader
+import com.carbonlift.app.ui.components.exerciseMuscleHighlights
 import com.carbonlift.app.ui.theme.LocalCarbonLiftColors
 
 private enum class SummaryRange(@StringRes val labelRes: Int, val days: Long?) {
@@ -136,7 +132,6 @@ fun ExerciseSummaryScreen(
 ) {
     val context = LocalContext.current
     val colors = LocalCarbonLiftColors.current
-    val imageLoader = rememberGifImageLoader()
 
     if (exercise == null) {
         Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
@@ -190,11 +185,8 @@ fun ExerciseSummaryScreen(
     var selectedPointIndex by remember(chartEntries) { mutableStateOf<Int?>(null) }
     val activeEntry = resolveActiveChartEntry(chartEntries, selectedPointIndex)
 
-    val bodyMap = remember(exercise) {
-        buildMap<MuscleGroup, Float> {
-            put(exercise.primaryMuscle, 1f)
-            exercise.secondaryMuscles.forEach { put(it, 0.45f) }
-        }
+    val highlights = remember(exercise.primaryMuscle, exercise.secondaryMuscles) {
+        exerciseMuscleHighlights(exercise.primaryMuscle, exercise.secondaryMuscles)
     }
 
     Column(
@@ -231,28 +223,7 @@ fun ExerciseSummaryScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 32.dp)
         ) {
-            // Exercise illustration / custom GIF or muscle diagram
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(190.dp)
-                        .background(if (!exercise.imageUri.isNullOrBlank()) Color.White else colors.surface),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (!exercise.imageUri.isNullOrBlank()) {
-                        AsyncImage(
-                            model = exercise.imageUri,
-                            imageLoader = imageLoader,
-                            contentDescription = exercise.localizedName,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        MuscleBodyPair(muscleIntensities = bodyMap, height = 160.dp)
-                    }
-                }
-            }
+            item { ExerciseVisuals(exercise, highlights) }
 
             // Title & Muscle breakdown
             item {
@@ -271,18 +242,7 @@ fun ExerciseSummaryScreen(
                         EquipmentChipBadge(exercise.equipment)
                     }
                     Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.primary_muscle_value, stringResource(exercise.primaryMuscle.displayNameRes)),
-                        color = colors.textSecondary,
-                        fontSize = 14.sp
-                    )
-                    if (exercise.secondaryMuscles.isNotEmpty()) {
-                        Text(
-                            text = stringResource(R.string.secondary_muscle_value, exercise.secondaryMuscles.joinToString(", ") { context.getString(it.displayNameRes) }),
-                            color = colors.textSecondary,
-                            fontSize = 14.sp
-                        )
-                    }
+                    MuscleLegend(exercise, highlights)
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = stringResource(R.string.type_value, stringResource(exercise.exerciseType.displayNameRes)),

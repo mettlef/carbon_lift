@@ -584,7 +584,7 @@ private fun ExerciseRow(
                 color = colors.textPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(2.dp))
@@ -606,6 +606,15 @@ private fun ExerciseRow(
                     }
                 }
             }
+        }
+        // A demo or custom initials occupy the spot normally used by the muscle badge.
+        if (!exercise.imageUri.isNullOrBlank() || exercise.isCustom) {
+            Spacer(Modifier.width(6.dp))
+            MuscleAvatarBadge(
+                muscle = exercise.primaryMuscle,
+                secondaryMuscles = exercise.secondaryMuscles,
+                modifier = Modifier.size(36.dp)
+            )
         }
         if (mode == ExerciseBrowserMode.DIRECTORY) {
             Icon(

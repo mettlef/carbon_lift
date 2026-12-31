@@ -69,6 +69,28 @@ private fun textureOverlay(color: Color, opacityAtMidtone: Float): ColorFilter {
 
 private val muscleShadow by lazy { textureOverlay(Color.Black, 0f) }
 
+private const val WHOLE_BODY_SCALE = 0.65f
+
+// A broad category tints the whole body, so named muscles need a stronger
+// highlight to remain visible against it (for example, quads in a burpee).
+internal fun exerciseMuscleHighlights(
+    primary: MuscleGroup,
+    secondary: List<MuscleGroup>
+): Map<MuscleGroup, Float> = buildMap {
+    val broad = primary == MuscleGroup.CARDIO || primary == MuscleGroup.FULL_BODY
+    put(primary, if (broad && secondary.isNotEmpty()) 0.55f else 1f)
+    for (muscle in secondary) {
+        if (muscle != primary) put(muscle, if (broad) 1f else 0.45f)
+    }
+}
+
+internal fun exerciseMuscleTint(blue: Color, muscle: MuscleGroup, intensity: Float): Color =
+    when (muscle) {
+        MuscleGroup.CARDIO, MuscleGroup.FULL_BODY -> muscleTint(blue, intensity * WHOLE_BODY_SCALE)
+        MuscleGroup.OTHER -> Color.Gray
+        else -> muscleTint(blue, intensity)
+    }
+
 private class AnatomyDrawing(
     val texture: ImageBitmap,
     private val blue: Color,
@@ -78,7 +100,7 @@ private class AnatomyDrawing(
     private val wholeBody = maxOf(
         intensities[MuscleGroup.FULL_BODY] ?: 0f,
         intensities[MuscleGroup.CARDIO] ?: 0f
-    ) * 0.65f
+    ) * WHOLE_BODY_SCALE
 
     private fun regions(paths: Map<MuscleGroup, Path>) = paths.mapNotNull { (muscle, path) ->
         val intensity = maxOf(intensities[muscle] ?: 0f, wholeBody)
@@ -153,10 +175,7 @@ fun MuscleAvatarBadge(
 ) {
     val colors = LocalCarbonLiftColors.current
     val highlights = remember(muscle, secondaryMuscles) {
-        buildMap {
-            secondaryMuscles.forEach { put(it, 0.45f) }
-            put(muscle, if (muscle == MuscleGroup.CARDIO) 0.55f else 1f)
-        }
+        exerciseMuscleHighlights(muscle, secondaryMuscles)
     }
     val drawing = rememberAnatomy(highlights)
     val rear = when (muscle) {
